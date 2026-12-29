@@ -1,0 +1,90 @@
+{
+  "intent": "Predict employee attrition from HR survey and performance features.",
+  "findings": [
+    {
+      "title": "The test set helped choose the tree depth",
+      "plain": "The script picks the best of nine depths using the same employees it scores at the end. This can make accuracy look too high. Choose depth on a validation split within the training data, refit on all training rows and score once on untouched data.",
+      "where": "analysis.py:25–44",
+      "basis": "An independent test set must exclude every example used to select the model, including its depth.",
+      "basis_type": "rule",
+      "affects_current_result": true,
+      "check": "import json, runpy\nfrom sklearn.tree import DecisionTreeClassifier\npredict = DecisionTreeClassifier.predict\nbatches = []\ndef record(self, X, *args, **kwargs):\n    batches.append(set(map(tuple, X)))\n    return predict(self, X, *args, **kwargs)\nDecisionTreeClassifier.predict = record\ns = runpy.run_path(\"analysis.py\")\nassert len(batches) == len(s[\"depths\"]) + 1\nassert batches[-1] == set(map(tuple, s[\"X_test\"]))\noverlap = len(batches[-1].intersection(set().union(*batches[:-1])))\nprint(json.dumps(dict(expected=\"0 final test rows used to choose depth\", observed=f\"{overlap} of {len(batches[-1])} final test rows used to choose depth ({s['test_acc']:.1%} accuracy)\", ok=overlap == 0)))\n",
+      "check_suffix": ".py",
+      "fix": [
+        {
+          "file": "analysis.py",
+          "old": "# Scan over max_depth values; pick depth with best test-set accuracy",
+          "new": "X_fit, X_val, y_fit, y_val = train_test_split(X_train, y_train, test_size=0.2, random_state=42)"
+        },
+        {
+          "file": "analysis.py",
+          "old": "    clf.fit(X_train, y_train)\n    acc = accuracy_score(y_test, clf.predict(X_test))",
+          "new": "    clf.fit(X_fit, y_fit)\n    acc = accuracy_score(y_val, clf.predict(X_val))"
+        }
+      ],
+      "status": "demonstrated",
+      "before": {
+        "ok": false,
+        "expected": "0 final test rows used to choose depth",
+        "observed": "100 of 100 final test rows used to choose depth (67.0% accuracy)"
+      },
+      "after": {
+        "ok": true,
+        "expected": "0 final test rows used to choose depth",
+        "observed": "0 of 100 final test rows used to choose depth (62.0% accuracy)"
+      }
+    },
+    {
+      "title": "The conclusion omits that the employees are simulated",
+      "plain": "The script generates both the survey values and the departures. Label the score as a simulation result so readers can tell what it measures.",
+      "basis": "A claim about prediction must identify the population evaluated. Simulated outcomes cannot establish accuracy for actual employees.",
+      "basis_type": "rule",
+      "where": "analysis.py:13–19, 43–44",
+      "affects_current_result": true,
+      "check_suffix": ".py",
+      "check": "import io, contextlib, runpy, json, re\nimport numpy as np\ndraws = []\ndef track(fn):\n    def wrapped(*args, **kwargs):\n        result = fn(*args, **kwargs)\n        draws.append(result)\n        return result\n    return wrapped\nnp.random.randn = track(np.random.randn)\nnp.random.rand = track(np.random.rand)\noutput = io.StringIO()\nwith contextlib.redirect_stdout(output):\n    s = runpy.run_path(\"analysis.py\")\nassert any(x is s[\"X\"] for x in draws)\nassert any(x.shape == s[\"y\"].shape and np.array_equal(x < s[\"prob\"], s[\"y\"]) for x in draws)\nline, = [l for l in output.getvalue().splitlines() if l.startswith(\"Conclusion:\")]\nok = bool(re.search(r\"\\b(simulat\\w*|synthetic|artificial|fictional|computer.generated)\\b\", line, re.I))\nprint(json.dumps(dict(expected=\"The conclusion identifies simulated data.\", observed=line, ok=ok)))\n",
+      "fix": [
+        {
+          "file": "analysis.py",
+          "old": "accuracy predicting employee attrition on held-out data.",
+          "new": "accuracy predicting attrition in simulated employee data."
+        }
+      ],
+      "status": "demonstrated",
+      "before": {
+        "ok": false,
+        "expected": "The conclusion identifies simulated data.",
+        "observed": "Conclusion: Decision tree (max_depth=3) achieves 67.0% accuracy predicting employee attrition on held-out data."
+      },
+      "after": {
+        "ok": true,
+        "expected": "The conclusion identifies simulated data.",
+        "observed": "Conclusion: Decision tree (max_depth=3) achieves 67.0% accuracy predicting attrition in simulated employee data."
+      }
+    }
+  ],
+  "decisions": [
+    {
+      "decision": "Only five of 15 features influence departures",
+      "effect": "The simulation gives ten features no predictive role. That choice affects how hard the prediction task is.",
+      "question": "Is this the scenario you want to simulate?",
+      "where": "analysis.py:13–19, 43–44"
+    },
+    {
+      "decision": "Accuracy gives both kinds of error equal weight",
+      "effect": "Missing someone who leaves counts the same as predicting departure for someone who stays.",
+      "question": "Should those errors count equally?",
+      "where": "analysis.py:31, 39"
+    },
+    {
+      "decision": "Ties favor the shallowest tree",
+      "effect": "A deeper tree replaces the current choice only if it scores higher.",
+      "question": "Should the simpler tree win ties?",
+      "where": "analysis.py:26–34"
+    }
+  ],
+  "not_checked": [
+    "No observed employee outcomes or known benchmark were supplied. Real-world performance and the size of any optimism remain unknown.",
+    "The review did not measure how scores vary across random splits or how often the tree misses employees who leave."
+  ]
+}

@@ -10,7 +10,7 @@ A problem is listed as demonstrated only if its check **fails on a copy of the o
 - **ChatGPT** Business, Enterprise, Healthcare and Edu: zip the folder and upload it under Skills, if your workspace allows uploads.
 - **Codex and Claude Code:** copy the folder into your skills folder.
 
-Then ask for a second reading of your code. The first trial used Claude Code. We have not tested the other products yet. To run the gate alone:
+Then ask for a second reading of your code. The first trial used Claude Code. The skill has also run from start to finish in Codex on one script. We have not tested it in ChatGPT yet. To run the gate alone:
 
     python3 skills/second-reading/scripts/second_reading.py CODE_DIR review.json --out report --docker python:3.12-slim
 

@@ -13,6 +13,10 @@ Six Python scripts drawn at random (seed 20261229) from The Replication Trap by 
 
 Two of three planted flaws were demonstrated and the third was raised as a question. No correct script had a demonstrated problem that changes its result. The readers and the verifier used about 446,000 tokens in total, roughly 74,000 per script.
 
+## One run in Codex
+
+On the same day we installed the skill in Codex CLI 0.180.0 and ran it once on script 2, without telling it about the flaw. It used separate reviewers, ran its checks and demonstrated the planted flaw. It also listed as demonstrated that the conclusion does not say the data are simulated. That is true of this script, and it is a matter of wording that we would not put at the top of the page. The run used no container. The files are in `trial/codex-script2`.
+
 ## What this does not show
 Six scripts are too few for an accuracy rate. The scripts are synthetic, public, and state their method in the header. The rules on the source of the expected result and on problems for other data were added after the readers finished and before the answers were opened. Without the rule that lists apart the problems for other data, scripts 3 and 6 would each have shown a demonstrated problem. There was no comparison with a single AI. The verifier rejected nothing. In script 1 the number changed after the fix and the conclusion did not.
 

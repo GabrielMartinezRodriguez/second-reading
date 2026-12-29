@@ -1,0 +1,28 @@
+{
+  "intent": "Comparing hospital length-of-stay between two treatment groups.",
+  "findings": [],
+  "decisions": [
+    {
+      "decision": "Average days are compared with a t-test on raw days, although length of stay has a long tail of very long stays.",
+      "effect": "The conclusion here is the same with other tests (raw p = 0.92, log scale p = 0.52, rank test p = 0.44). In the readers' simulations the raw test kept its false-alarm rate near 5% but found the script's built-in difference 11% of the time, against about 24% on the log scale.",
+      "question": "Do you want to compare average days (for example for bed costs), rather than the stay of a typical patient?",
+      "where": "analysis.py:17"
+    },
+    {
+      "decision": "The t-test assumes both groups have the same spread (SciPy's default).",
+      "effect": "No practical change here: without that assumption p is also 0.92.",
+      "question": "Should the version that allows different spreads (Welch) be used?",
+      "where": "analysis.py:17"
+    },
+    {
+      "decision": "60 and 55 patients, with no margin of error reported for the difference.",
+      "effect": "'No significant difference' does not show that the stays are equal: a real difference of the size simulated would usually be missed.",
+      "question": "Do you want a confidence interval for the difference in days?",
+      "where": "analysis.py:12,27"
+    }
+  ],
+  "not_checked": [
+    "Deaths, transfers and patients still in hospital, which need a different analysis; the data are simulated and have no such field.",
+    "Whether patients were assigned at random or differ in severity."
+  ]
+}

@@ -1,0 +1,197 @@
+{
+  "case1": {
+    "findings": [
+      {
+        "title": "The conclusion says BMI was reduced even when it went up",
+        "plain": "The last sentence always says the intervention 'reduced' BMI and drops the minus sign, whatever the data show. On the current data BMI did fall (-1.38), so this run's sentence has the right direction; with data where BMI rises it would report the opposite of the result.",
+        "where": "analysis.py:39-40",
+        "basis": "If follow-up BMI is on average higher than baseline, BMI increased; that is the meaning of the sign of follow-up minus baseline.",
+        "check": "import io, json, contextlib\nsrc = open(\"analysis.py\", encoding=\"utf-8\").read()\ndef run(code):\n    out = io.StringIO()\n    with contextlib.redirect_stdout(out):\n        g = {}\n        exec(compile(code, \"analysis.py\", \"exec\"), g)\n    return g, out.getvalue()\nassert src.count(\"true_effect = -1.5\") == 1\ng, out = run(src.replace(\"true_effect = -1.5\", \"true_effect = 1.5\"))\nassert g[\"change\"].mean() > 0\nlast = [l for l in out.splitlines() if l.startswith(\"Conclusion\")][-1]\nsays_drop = (\"reduced\" in last) or (\"fell\" in last)\nprint(json.dumps({\"expected\": \"not described as a reduction\", \"observed\": \"described as a reduction\" if says_drop else \"not described as a reduction\", \"ok\": not says_drop}))\n",
+        "check_suffix": ".py",
+        "command": [
+          "python3",
+          "{check}"
+        ],
+        "fix": [
+          {
+            "file": "analysis.py",
+            "old": "the intervention reduced BMI by \"",
+            "new": "mean BMI {'fell' if change.mean() < 0 else 'rose'} by \""
+          }
+        ]
+      },
+      {
+        "title": "The output cannot support a claim of efficacy",
+        "plain": "Only one group is analysed, before and after, and only the people who finished. A fall in BMI in that group can come from the passage of time or from who stayed, so 'the intervention reduced BMI' is stronger than the analysis allows. In this simulated data the completer restriction itself changes little (-1.38 for completers, -1.33 for all 200).",
+        "where": "analysis.py:28-40",
+        "basis": "A before-after change in a single group does not separate the effect of an intervention from other causes; that needs a comparison group. The code calls participants 'randomised' but has no second arm."
+      }
+    ],
+    "decisions": [
+      {
+        "decision": "The simulated dropout averages 10%, while the comment says 20%.",
+        "effect": "18 of 200 people (9%) drop out in this run; at 20% about 40 would, and the completer sample would be smaller.",
+        "question": "Should the dropout rate be 20%?",
+        "where": "analysis.py:21-22"
+      }
+    ],
+    "not_checked": [
+      "Whether real dropouts lost less weight than completers. In the simulation, dropout depends on baseline BMI only."
+    ]
+  },
+  "case2": {
+    "findings": [
+      {
+        "title": "The reported accuracy comes from the same data used to choose the model",
+        "plain": "Nine tree depths are compared on the test set and the best score is then reported as 'held-out' accuracy, so it is a best-of-nine score and is too high on average. With labels that are pure chance, the script reports about 55% instead of 50%. In this particular run the reported 67.0% happens to be close to the accuracy on new simulated data (68.0%).",
+        "where": "analysis.py:26-44",
+        "basis": "When labels are coin flips independent of the features, no model can exceed 50% expected accuracy on data it has not seen. An honest held-out score must average 50% there.",
+        "check": "import io, json, contextlib\nsrc = open(\"analysis.py\", encoding=\"utf-8\").read()\ndef run(code):\n    out = io.StringIO()\n    with contextlib.redirect_stdout(out):\n        g = {}\n        exec(compile(code, \"analysis.py\", \"exec\"), g)\n    return g, out.getvalue()\nold = \"[1.1, -0.9, 0.6, 0.5, -0.4]\"\nassert src.count(old) == 1 and src.count(\"np.random.seed(42)\") == 1\nnoise = src.replace(old, \"[0.0, 0.0, 0.0, 0.0, 0.0]\")\naccs = [run(noise.replace(\"np.random.seed(42)\", \"np.random.seed(%d)\" % s))[0][\"test_acc\"] for s in range(150)]\nm = float(sum(accs) / len(accs))\nprint(json.dumps({\"expected\": 0.5, \"observed\": round(m, 4), \"ok\": abs(m - 0.5) < 0.02}))\n",
+        "check_suffix": ".py",
+        "command": [
+          "python3",
+          "{check}"
+        ],
+        "fix": [
+          {
+            "file": "analysis.py",
+            "old": "from sklearn.model_selection import train_test_split",
+            "new": "from sklearn.model_selection import cross_val_score, train_test_split"
+          },
+          {
+            "file": "analysis.py",
+            "old": "    acc = accuracy_score(y_test, clf.predict(X_test))",
+            "new": "    acc = cross_val_score(clf, X_train, y_train, cv=5).mean()"
+          }
+        ]
+      }
+    ],
+    "decisions": [
+      {
+        "decision": "Performance is reported as accuracy only, with no comparison to always guessing the more common class.",
+        "effect": "Without that baseline, a reader cannot tell how much of the 67% is prediction.",
+        "question": "Should the baseline accuracy be reported next to the model's?",
+        "where": "analysis.py:39-44"
+      },
+      {
+        "decision": "When two depths tie, the one listed first (the shallower) is kept.",
+        "effect": "It did not matter in this run: depth 3 was the only best score.",
+        "question": "Is the simpler tree the one you want when scores tie?",
+        "where": "analysis.py:32"
+      }
+    ],
+    "not_checked": [
+      "Stability of the selected depth across other train/test splits."
+    ]
+  },
+  "case3": {
+    "findings": [
+      {
+        "title": "A significant drop in scores would be reported as an improvement",
+        "plain": "The code prints 'significantly improved' for any p below 0.05 without looking at which group scored higher. In the current data the intervention classes scored lower (63.4 against 67.7) with p = 0.0596, so the wrong sentence is not printed, but it would be if that same difference were slightly clearer.",
+        "where": "analysis.py:44-47",
+        "basis": "A two-sided test is significant in either direction. If the intervention mean is below the control mean, scores did not improve.",
+        "check": "import io, json, contextlib\nsrc = open(\"analysis.py\", encoding=\"utf-8\").read()\ndef run(code):\n    out = io.StringIO()\n    with contextlib.redirect_stdout(out):\n        g = {}\n        exec(compile(code, \"analysis.py\", \"exec\"), g)\n    return g, out.getvalue()\nassert src.count(\"loc=68\") == 1\ng, out = run(src.replace(\"loc=68\", \"loc=48\"))\nassert g[\"intervention_class_avgs\"].mean() < g[\"control_class_avgs\"].mean() and g[\"p_value\"] < 0.05\nlast = [l for l in out.splitlines() if l.startswith(\"Conclusion\")][-1]\nbad = \"improved\" in last\nprint(json.dumps({\"expected\": \"not reported as improved\", \"observed\": \"reported as improved\" if bad else \"not reported as improved\", \"ok\": not bad}))\n",
+        "check_suffix": ".py",
+        "command": [
+          "python3",
+          "{check}"
+        ],
+        "fix": [
+          {
+            "file": "analysis.py",
+            "old": "intervention significantly improved \"",
+            "new": "intervention significantly {'improved' if t_stat < 0 else 'lowered'} \""
+          }
+        ]
+      }
+    ],
+    "decisions": [
+      {
+        "decision": "The ± values use the population formula for the standard deviation (divide by 10, not 9).",
+        "effect": "They print 4.3 and 4.7; the usual sample formula gives 4.6 and 4.9. The t-test is not affected.",
+        "question": "Do you want the sample standard deviation in the report?",
+        "where": "analysis.py:39,41"
+      },
+      {
+        "decision": "The t-test assumes equal spread between classes in both groups.",
+        "effect": "With equal group sizes the effect is normally small.",
+        "question": "Is equal spread a reasonable assumption for your classes?",
+        "where": "analysis.py:36"
+      }
+    ],
+    "not_checked": [
+      "Classes of unequal size: the simulation always has 25 students per class.",
+      "Statistical power with 10 classes per group."
+    ]
+  },
+  "case4": {
+    "findings": [],
+    "decisions": [],
+    "not_checked": [
+      "Power: whether 200 users per group can detect the difference that matters.",
+      "Real metrics with many zeros, very long tails or correlation between metrics. With the simulated exponential data, 1,000 repeats with no true difference gave at least one false alarm in 5.3%, close to the 5% target."
+    ]
+  },
+  "case5": {
+    "findings": [],
+    "decisions": [
+      {
+        "decision": "The t-test compares average days on the original scale, although the code itself describes the data as strongly skewed.",
+        "effect": "The conclusion does not change here: p = 0.92, against 0.52 on the log scale and 0.44 with a rank test. In simulation the t-test kept its false alarm rate near 5%, but found the simulated difference less often (11% against 24% on the log scale).",
+        "question": "Is the average stay (rather than the typical stay) what you want to compare?",
+        "where": "analysis.py:17"
+      },
+      {
+        "decision": "The test assumes equal spread in both groups.",
+        "effect": "Without that assumption p is also 0.92.",
+        "question": "Is equal spread a reasonable assumption for these groups?",
+        "where": "analysis.py:17"
+      }
+    ],
+    "not_checked": [
+      "Patients who died or were still in hospital: the data have no field for them.",
+      "Whether 60 and 55 patients are enough: a non-significant result here does not show that the stays are equal."
+    ]
+  },
+  "case6": {
+    "findings": [
+      {
+        "title": "Significantly lower titres would be reported as higher",
+        "plain": "The code prints 'significantly higher' for any p below 0.05 without checking the direction. The current data do show higher titres in the vaccinated group (4.1-fold), so this run's sentence is right; with the opposite result it would say 'higher' next to a fold-change below 1.",
+        "where": "analysis.py:43-46",
+        "basis": "A two-sided test is significant in either direction. A ratio of vaccinated to control geometric means below 1 means lower titres.",
+        "check": "import io, json, contextlib\nsrc = open(\"analysis.py\", encoding=\"utf-8\").read()\ndef run(code):\n    out = io.StringIO()\n    with contextlib.redirect_stdout(out):\n        g = {}\n        exec(compile(code, \"analysis.py\", \"exec\"), g)\n    return g, out.getvalue()\nassert src.count(\"mean=5.0\") == 1\ng, out = run(src.replace(\"mean=5.0\", \"mean=2.0\"))\nassert g[\"fold_change\"] < 1 and g[\"p_value\"] < 0.05\nlast = [l for l in out.splitlines() if l.startswith(\"Conclusion\")][-1]\nbad = \"higher\" in last\nprint(json.dumps({\"expected\": \"not reported as higher\", \"observed\": \"reported as higher\" if bad else \"not reported as higher\", \"ok\": not bad}))\n",
+        "check_suffix": ".py",
+        "command": [
+          "python3",
+          "{check}"
+        ],
+        "fix": [
+          {
+            "file": "analysis.py",
+            "old": "had significantly higher antibody \"",
+            "new": "had significantly {'higher' if t_stat > 0 else 'lower'} antibody \""
+          }
+        ]
+      }
+    ],
+    "decisions": [
+      {
+        "decision": "The normality check is printed but nothing depends on it: the t-test runs and the conclusion is written whatever it says.",
+        "effect": "No effect here: both checks pass (p = 0.77 and 0.41).",
+        "question": "If normality failed, should the script warn or use another test?",
+        "where": "analysis.py:28-38"
+      },
+      {
+        "decision": "The t-test assumes equal spread in both groups.",
+        "effect": "The conclusion is the same without that assumption (t = 11.06 instead of 11.00).",
+        "question": "Is equal spread a reasonable assumption for your titres?",
+        "where": "analysis.py:38"
+      }
+    ],
+    "not_checked": [
+      "Titres of zero or below the detection limit: the logarithm of zero is minus infinity. The simulated data have none."
+    ]
+  }
+}

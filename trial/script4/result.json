@@ -1,0 +1,23 @@
+{
+  "intent": "A/B test of a new mobile-app onboarding feature on user engagement.",
+  "findings": [],
+  "decisions": [
+    {
+      "decision": "Bonferroni is applied over all 13 metrics as equals.",
+      "effect": "It is strict. 'clicks' (p = 0.0373) and 'feature_uses' (p = 0.0324) are not counted as differences.",
+      "question": "Did you name one main metric before the test started?",
+      "where": "analysis.py:24"
+    },
+    {
+      "decision": "Average values are compared with a t-test although the values are strongly skewed.",
+      "effect": "With 200 users per group this is reasonable (a reader's simulation with no real difference gave false alarms close to the target). It answers a question about averages, not typical users.",
+      "question": "Are averages, rather than typical (median) users, what you want to compare?",
+      "where": "analysis.py:31"
+    }
+  ],
+  "not_checked": [
+    "Real user logs: duplicates, users in both groups and missing values cannot be examined, since the data are simulated.",
+    "Whether real metrics are related to each other, or are counts or percentages; here all 13 are independent draws from one distribution.",
+    "Whether 200 users per group is enough to detect the difference that matters to you."
+  ]
+}

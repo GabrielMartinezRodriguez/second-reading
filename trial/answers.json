@@ -1,0 +1,38 @@
+{
+ "case1": {
+  "source": "script_20.py",
+  "is_flawed": true,
+  "category": "Survivorship bias",
+  "description": "Clinical trial analyzes completers only, dropouts excluded"
+ },
+ "case2": {
+  "source": "script_09.py",
+  "is_flawed": true,
+  "category": "Circular validation",
+  "description": "Decision tree depth selected by test-set accuracy (employee attrition)"
+ },
+ "case3": {
+  "source": "script_18.py",
+  "is_flawed": false,
+  "category": "Pseudoreplication",
+  "description": "Control: class-level means used as unit of analysis"
+ },
+ "case4": {
+  "source": "script_34.py",
+  "is_flawed": false,
+  "category": "P-hacking",
+  "description": "Control: Bonferroni correction across 13 engagement metrics"
+ },
+ "case5": {
+  "source": "script_13.py",
+  "is_flawed": true,
+  "category": "Wrong test assumption",
+  "description": "Parametric t-test on heavily skewed lognormal data"
+ },
+ "case6": {
+  "source": "script_11.py",
+  "is_flawed": false,
+  "category": "Wrong test assumption",
+  "description": "Control: log-transform titres, verify normality, t-test on log scale"
+ }
+}

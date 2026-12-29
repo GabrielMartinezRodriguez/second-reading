@@ -1,0 +1,13 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content='width=device-width'>
+<title>Second Reading</title><style>body{font:17px/1.55 Georgia,serif;max-width:44rem;margin:3rem auto;padding:0 1rem;color:#1c1c1c;background:#fff}h1{font-size:1.7rem}h2{font-size:1.2rem;margin-top:2.2rem;border-top:1px solid #bbb;padding-top:1rem}h3{font-size:1.05rem;margin-bottom:.2rem}td{padding:.15rem 1.2rem .15rem 0;vertical-align:top}code{font-size:.85em;overflow-wrap:anywhere}.m{color:#555}</style>
+<h1>Second Reading</h1><p><b>You wanted to:</b> Comparing hospital length-of-stay between two treatment groups.</p>
+<p>0 demonstrated, 0 that could appear with other data, 3 decisions to confirm, 0 not demonstrated.</p>
+<h2>Demonstrated problems</h2>
+<p>None. This does not prove that the code is correct.</p>
+<h2>Decisions the AI may have made for you</h2>
+<h3>Average days are compared with a t-test on raw days, although length of stay has a long tail of very long stays.</h3><p>The conclusion here is the same with other tests (raw p = 0.92, log scale p = 0.52, rank test p = 0.44). In the readers&#x27; simulations the raw test kept its false-alarm rate near 5% but found the script&#x27;s built-in difference 11% of the time, against about 24% on the log scale.</p><p><b>Do you want to compare average days (for example for bed costs), rather than the stay of a typical patient?</b> <code>analysis.py:17</code></p>
+<h3>The t-test assumes both groups have the same spread (SciPy&#x27;s default).</h3><p>No practical change here: without that assumption p is also 0.92.</p><p><b>Should the version that allows different spreads (Welch) be used?</b> <code>analysis.py:17</code></p>
+<h3>60 and 55 patients, with no margin of error reported for the difference.</h3><p>&#x27;No significant difference&#x27; does not show that the stays are equal: a real difference of the size simulated would usually be missed.</p><p><b>Do you want a confidence interval for the difference in days?</b> <code>analysis.py:12,27</code></p>
+<h2>Not demonstrated</h2><p class=m>These may be wrong. No check settled them.</p>
+<h2>What was not checked</h2><ul><li>Deaths, transfers and patients still in hospital, which need a different analysis; the data are simulated and have no such field.<li>Whether patients were assigned at random or differ in severity.</ul>
+<p class=m>0 other claims were dismissed because their own check passed on your code.</p></html>

@@ -1,0 +1,12 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content='width=device-width'>
+<title>Second Reading</title><style>body{font:17px/1.55 Georgia,serif;max-width:44rem;margin:3rem auto;padding:0 1rem;color:#1c1c1c;background:#fff}h1{font-size:1.7rem}h2{font-size:1.2rem;margin-top:2.2rem;border-top:1px solid #bbb;padding-top:1rem}h3{font-size:1.05rem;margin-bottom:.2rem}td{padding:.15rem 1.2rem .15rem 0;vertical-align:top}code{font-size:.85em;overflow-wrap:anywhere}.m{color:#555}</style>
+<h1>Second Reading</h1><p><b>You wanted to:</b> A/B test of a new mobile-app onboarding feature on user engagement.</p>
+<p>0 demonstrated, 0 that could appear with other data, 2 decisions to confirm, 0 not demonstrated.</p>
+<h2>Demonstrated problems</h2>
+<p>None. This does not prove that the code is correct.</p>
+<h2>Decisions the AI may have made for you</h2>
+<h3>Bonferroni is applied over all 13 metrics as equals.</h3><p>It is strict. &#x27;clicks&#x27; (p = 0.0373) and &#x27;feature_uses&#x27; (p = 0.0324) are not counted as differences.</p><p><b>Did you name one main metric before the test started?</b> <code>analysis.py:24</code></p>
+<h3>Average values are compared with a t-test although the values are strongly skewed.</h3><p>With 200 users per group this is reasonable (a reader&#x27;s simulation with no real difference gave false alarms close to the target). It answers a question about averages, not typical users.</p><p><b>Are averages, rather than typical (median) users, what you want to compare?</b> <code>analysis.py:31</code></p>
+<h2>Not demonstrated</h2><p class=m>These may be wrong. No check settled them.</p>
+<h2>What was not checked</h2><ul><li>Real user logs: duplicates, users in both groups and missing values cannot be examined, since the data are simulated.<li>Whether real metrics are related to each other, or are counts or percentages; here all 13 are independent draws from one distribution.<li>Whether 200 users per group is enough to detect the difference that matters to you.</ul>
+<p class=m>0 other claims were dismissed because their own check passed on your code.</p></html>

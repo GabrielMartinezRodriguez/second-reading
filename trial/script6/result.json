@@ -1,0 +1,67 @@
+{
+  "intent": "Comparing serum antibody titres between vaccinated and unvaccinated control groups four weeks post-injection.",
+  "findings": [
+    {
+      "title": "Significantly lower titres would be reported as higher",
+      "plain": "The script prints 'significantly higher' for any p below 0.05 without checking the direction. Today the vaccinated group is higher (4.1-fold), so the sentence printed is right; with the opposite result it would say 'higher' next to a fold-change below 1.",
+      "where": "analysis.py:43-46",
+      "basis": "A two-sided test is significant in either direction. A ratio of vaccinated to control geometric means below 1 means lower titres.",
+      "basis_type": "rule",
+      "affects_current_result": false,
+      "check": "import io, json, contextlib\nsrc = open(\"analysis.py\", encoding=\"utf-8\").read()\ndef run(code):\n    out = io.StringIO()\n    with contextlib.redirect_stdout(out):\n        g = {\"__name__\": \"__main__\"}\n        exec(compile(code, \"analysis.py\", \"exec\"), g)\n    return g, out.getvalue()\nassert src.count(\"mean=5.0\") == 1\ng, out = run(src.replace(\"mean=5.0\", \"mean=2.0\"))\nassert g[\"fold_change\"] < 1 and g[\"p_value\"] < 0.05\nlast = [l for l in out.splitlines() if l.startswith(\"Conclusion\")][-1]\nbad = \"higher\" in last\nprint(json.dumps({\"expected\": \"not reported as higher\", \"observed\": \"reported as higher\" if bad else \"not reported as higher\", \"ok\": not bad}))\n",
+      "check_suffix": ".py",
+      "command": [
+        "python3",
+        "{check}"
+      ],
+      "fix": [
+        {
+          "file": "analysis.py",
+          "old": "had significantly higher antibody \"",
+          "new": "had significantly {'higher' if fold_change > 1 else 'lower'} antibody \""
+        }
+      ],
+      "status": "latent",
+      "before": {
+        "ok": false,
+        "expected": "not reported as higher",
+        "observed": "reported as higher"
+      },
+      "after": {
+        "ok": true,
+        "expected": "not reported as higher",
+        "observed": "not reported as higher"
+      }
+    }
+  ],
+  "decisions": [
+    {
+      "decision": "The normality check is printed but nothing depends on it.",
+      "effect": "No effect here: both checks pass (p = 0.77 and 0.41). The t-test would run even if the check failed.",
+      "question": "If normality failed, should the script stop, warn or use another test?",
+      "where": "analysis.py:28-38"
+    },
+    {
+      "decision": "The t-test assumes equal spread in both groups on the log scale.",
+      "effect": "The conclusion is the same without that assumption (t = 11.06 instead of 11.00).",
+      "question": "Should the version that allows different spreads (Welch) be used?",
+      "where": "analysis.py:38"
+    },
+    {
+      "decision": "The fold-change is reported without a margin of error.",
+      "effect": "The reader sees 4.1 times but not how precise that is.",
+      "question": "Do you want a confidence interval for the fold-change?",
+      "where": "analysis.py:39"
+    },
+    {
+      "decision": "The printed SDs divide by n instead of n-1.",
+      "effect": "About 0.6% smaller than the usual SD; the test is not affected.",
+      "question": "Should the usual sample SD be shown?",
+      "where": "analysis.py:33-35"
+    }
+  ],
+  "not_checked": [
+    "Titres of zero or below the detection limit, which cannot be log-transformed; the simulated data have none.",
+    "Whether groups were comparable before the injection; there are no baseline titres."
+  ]
+}

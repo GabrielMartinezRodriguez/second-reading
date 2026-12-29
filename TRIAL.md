@@ -1,0 +1,19 @@
+# First blind trial, 29 December 2026
+
+Six Python scripts drawn at random (seed 20261229) from The Replication Trap by J. Heuer (MIT): three with a planted flaw and three correct. Three AI readers worked separately and a fourth session tried to refute their findings. None of them had the answers. `second_reading.py` ran every check in a container without network.
+
+| Script | Truth | Demonstrated | Other output |
+|---|---|---|---|
+| 1 | Dropouts excluded | The planted flaw | 1 problem for other data, 1 not demonstrated, 2 decisions |
+| 2 | Model chosen on test data | The planted flaw | 3 decisions |
+| 3 | Correct | None | 1 problem for other data, 4 decisions |
+| 4 | Correct | None | 2 decisions |
+| 5 | t-test on skewed data | None | 3 decisions, one of them the planted flaw |
+| 6 | Correct | None | 1 problem for other data, 4 decisions |
+
+Two of three planted flaws were demonstrated and the third was raised as a question. No correct script had a demonstrated problem that changes its result. The readers and the verifier used about 446,000 tokens in total, roughly 74,000 per script.
+
+## What this does not show
+Six scripts are too few for an accuracy rate. The scripts are synthetic, public, and state their method in the header. The rules on the source of the expected result and on problems for other data were added after the readers finished and before the answers were opened. Without the rule that lists apart the problems for other data, scripts 3 and 6 would each have shown a demonstrated problem. There was no comparison with a single AI. The verifier rejected nothing. In script 1 the number changed after the fix and the conclusion did not.
+
+`trial/` holds the scripts, the notes of each reader, the merged reviews, the program output, the pages and the answers. `script1` to `script6` match `case1` to `case6` in the notes. To repeat one: `docker build -t second-reading-trial trial`, then `python3 second_reading.py trial/script2 trial/script2/review.json --docker second-reading-trial`.

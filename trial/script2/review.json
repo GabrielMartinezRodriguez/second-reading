@@ -1,0 +1,56 @@
+{
+  "intent": "Predicting employee attrition from HR survey and performance features.",
+  "findings": [
+    {
+      "title": "The test data were used to choose the model, so the reported accuracy is a best-of-nine score",
+      "plain": "The script tries nine tree depths, keeps the one that scores best on the test employees and reports that same score as accuracy on held-out data. Choosing the depth without the test set, the script prints depth 2 and 65.0% instead of depth 3 and 67.0%. With labels that are pure chance, where 50% is the best possible, the original procedure reports about 55% on average.",
+      "where": "analysis.py:26-44",
+      "basis": "When labels are fair coin flips unrelated to the features, the expected accuracy of any model on unseen people is exactly 50%. An honest held-out score must average 50% there.",
+      "basis_type": "rule",
+      "affects_current_result": true,
+      "check": "import io, json, contextlib\nsrc = open(\"analysis.py\", encoding=\"utf-8\").read()\ndef run(code):\n    out = io.StringIO()\n    with contextlib.redirect_stdout(out):\n        g = {\"__name__\": \"__main__\"}\n        exec(compile(code, \"analysis.py\", \"exec\"), g)\n    return g, out.getvalue()\nold = \"[1.1, -0.9, 0.6, 0.5, -0.4]\"\nassert src.count(old) == 1 and src.count(\"np.random.seed(42)\") == 1\nnoise = src.replace(old, \"[0.0, 0.0, 0.0, 0.0, 0.0]\")\naccs = [run(noise.replace(\"np.random.seed(42)\", \"np.random.seed(%d)\" % s))[0][\"test_acc\"] for s in range(150)]\nm = float(sum(accs) / len(accs))\nprint(json.dumps({\"expected\": 0.5, \"observed\": round(m, 4), \"ok\": abs(m - 0.5) < 0.02}))\n",
+      "check_suffix": ".py",
+      "command": [
+        "python3",
+        "{check}"
+      ],
+      "fix": [
+        {
+          "file": "analysis.py",
+          "old": "from sklearn.model_selection import train_test_split",
+          "new": "from sklearn.model_selection import cross_val_score, train_test_split"
+        },
+        {
+          "file": "analysis.py",
+          "old": "    clf.fit(X_train, y_train)\n    acc = accuracy_score(y_test, clf.predict(X_test))",
+          "new": "    acc = cross_val_score(clf, X_train, y_train, cv=5).mean()"
+        }
+      ]
+    }
+  ],
+  "decisions": [
+    {
+      "decision": "Accuracy is the only measure reported, with no comparison to always predicting the most common outcome.",
+      "effect": "Without that reference a reader cannot tell how much of the figure is prediction. In real data where few people leave, always predicting 'stays' could score higher.",
+      "question": "Should the majority-class accuracy be printed next to the model's?",
+      "where": "analysis.py:39-44"
+    },
+    {
+      "decision": "One random 80/20 split is used, so the test set has 100 people.",
+      "effect": "The reported accuracy carries roughly plus or minus 9 percentage points of sampling uncertainty, which the output does not show.",
+      "question": "Do you want an interval, or repeated splits, reported next to the accuracy?",
+      "where": "analysis.py:21-23"
+    },
+    {
+      "decision": "When two depths tie, the one listed first (the shallower) is kept.",
+      "effect": "It did not matter in this run: depth 3 was the only best score.",
+      "question": "Is the simpler tree the one you want when scores tie?",
+      "where": "analysis.py:32"
+    }
+  ],
+  "not_checked": [
+    "Real HR data: all values are simulated inside the script.",
+    "Whether a decision tree is the best type of model for these data.",
+    "Stability of the selected depth across other train/test splits."
+  ]
+}

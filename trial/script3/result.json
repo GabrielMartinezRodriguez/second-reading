@@ -1,0 +1,68 @@
+{
+  "intent": "Effect of a peer-tutoring intervention on maths test scores in secondary school students.",
+  "findings": [
+    {
+      "title": "A significant drop in scores would be reported as an improvement",
+      "plain": "When the difference is significant the script always prints 'significantly improved', without looking at which group scored higher. Today's conclusion is not affected (p = 0.0596, not significant), but the tutored classes scored lower here (63.4 against 67.7), so a slightly clearer result would have been reported backwards.",
+      "where": "analysis.py:44-47",
+      "basis": "A two-sided test is significant in either direction. 'Improved' is true only when the tutored classes have the higher mean.",
+      "basis_type": "rule",
+      "affects_current_result": false,
+      "check": "import io, json, contextlib\nsrc = open(\"analysis.py\", encoding=\"utf-8\").read()\ndef run(code):\n    out = io.StringIO()\n    with contextlib.redirect_stdout(out):\n        g = {\"__name__\": \"__main__\"}\n        exec(compile(code, \"analysis.py\", \"exec\"), g)\n    return g, out.getvalue()\nassert src.count(\"loc=68\") == 1\ng, out = run(src.replace(\"loc=68\", \"loc=48\"))\nassert g[\"intervention_class_avgs\"].mean() < g[\"control_class_avgs\"].mean() and g[\"p_value\"] < 0.05\nlast = [l for l in out.splitlines() if l.startswith(\"Conclusion\")][-1]\nbad = \"improved\" in last\nprint(json.dumps({\"expected\": \"not reported as improved\", \"observed\": \"reported as improved\" if bad else \"not reported as improved\", \"ok\": not bad}))\n",
+      "check_suffix": ".py",
+      "command": [
+        "python3",
+        "{check}"
+      ],
+      "fix": [
+        {
+          "file": "analysis.py",
+          "old": "intervention significantly improved \"",
+          "new": "intervention significantly {'improved' if intervention_class_avgs.mean() > control_class_avgs.mean() else 'lowered'} \""
+        }
+      ],
+      "status": "latent",
+      "before": {
+        "ok": false,
+        "expected": "not reported as improved",
+        "observed": "reported as improved"
+      },
+      "after": {
+        "ok": true,
+        "expected": "not reported as improved",
+        "observed": "not reported as improved"
+      }
+    }
+  ],
+  "decisions": [
+    {
+      "decision": "Ten classes per group.",
+      "effect": "With this few classes only large effects are likely to be found, so 'no significant effect' does not mean tutoring has no effect.",
+      "question": "Was the number of classes chosen to detect the smallest improvement you care about?",
+      "where": "analysis.py:12"
+    },
+    {
+      "decision": "Scores before the intervention are not used.",
+      "effect": "If classes differed at the start, that difference is mixed into the result.",
+      "question": "Do you have earlier scores for these classes?",
+      "where": "analysis.py:36"
+    },
+    {
+      "decision": "The t-test assumes equal spread between classes in both groups (SciPy's default).",
+      "effect": "With equal group sizes the effect is normally small.",
+      "question": "Is equal spread a reasonable assumption for your classes?",
+      "where": "analysis.py:36"
+    },
+    {
+      "decision": "The plus/minus values divide by n instead of n-1 (NumPy's default).",
+      "effect": "They print 4.3 and 4.7; the usual sample formula gives 4.6 and 4.9. The t-test is not affected.",
+      "question": "Should the usual sample SD be shown?",
+      "where": "analysis.py:39-41"
+    }
+  ],
+  "not_checked": [
+    "Real class data: the script simulates every score.",
+    "Classes of unequal size; the simulated classes all have 25 students.",
+    "Whether several classes share a school or teacher, which would make them not independent."
+  ]
+}

@@ -1,0 +1,16 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content='width=device-width'>
+<title>Second Reading</title><style>body{font:17px/1.55 Georgia,serif;max-width:44rem;margin:3rem auto;padding:0 1rem;color:#1c1c1c;background:#fff}h1{font-size:1.7rem}h2{font-size:1.2rem;margin-top:2.2rem;border-top:1px solid #bbb;padding-top:1rem}h3{font-size:1.05rem;margin-bottom:.2rem}td{padding:.15rem 1.2rem .15rem 0;vertical-align:top}code{font-size:.85em;overflow-wrap:anywhere}.m{color:#555}</style>
+<h1>Second Reading</h1><p><b>You wanted to:</b> Comparing serum antibody titres between vaccinated and unvaccinated control groups four weeks post-injection.</p>
+<p>0 demonstrated, 1 that could appear with other data, 4 decisions to confirm, 0 not demonstrated.</p>
+<h2>Demonstrated problems</h2>
+<p>None. This does not prove that the code is correct.</p>
+<h2>Would go wrong with other data</h2><p class=m>Demonstrated by a check, but the reviewers say today's result does not change.</p>
+<h3>Significantly lower titres would be reported as higher</h3><p>The script prints &#x27;significantly higher&#x27; for any p below 0.05 without checking the direction. Today the vaccinated group is higher (4.1-fold), so the sentence printed is right; with the opposite result it would say &#x27;higher&#x27; next to a fold-change below 1.</p><table><tr><td>Expected<td>not reported as higher<tr><td>Your code gave<td>reported as higher<tr><td>Why we expect it<td>A two-sided test is significant in either direction. A ratio of vaccinated to control geometric means below 1 means lower titres.<tr><td>Where<td><code>analysis.py:43-46</code></table>
+<h2>Decisions the AI may have made for you</h2>
+<h3>The normality check is printed but nothing depends on it.</h3><p>No effect here: both checks pass (p = 0.77 and 0.41). The t-test would run even if the check failed.</p><p><b>If normality failed, should the script stop, warn or use another test?</b> <code>analysis.py:28-38</code></p>
+<h3>The t-test assumes equal spread in both groups on the log scale.</h3><p>The conclusion is the same without that assumption (t = 11.06 instead of 11.00).</p><p><b>Should the version that allows different spreads (Welch) be used?</b> <code>analysis.py:38</code></p>
+<h3>The fold-change is reported without a margin of error.</h3><p>The reader sees 4.1 times but not how precise that is.</p><p><b>Do you want a confidence interval for the fold-change?</b> <code>analysis.py:39</code></p>
+<h3>The printed SDs divide by n instead of n-1.</h3><p>About 0.6% smaller than the usual SD; the test is not affected.</p><p><b>Should the usual sample SD be shown?</b> <code>analysis.py:33-35</code></p>
+<h2>Not demonstrated</h2><p class=m>These may be wrong. No check settled them.</p>
+<h2>What was not checked</h2><ul><li>Titres of zero or below the detection limit, which cannot be log-transformed; the simulated data have none.<li>Whether groups were comparable before the injection; there are no baseline titres.</ul>
+<p class=m>0 other claims were dismissed because their own check passed on your code.</p></html>

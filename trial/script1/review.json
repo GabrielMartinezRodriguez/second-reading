@@ -1,0 +1,84 @@
+{
+  "intent": "Efficacy of a 12-week weight-loss intervention in overweight adults.",
+  "findings": [
+    {
+      "title": "Participants who dropped out are left out of the efficacy estimate",
+      "plain": "200 people were enrolled but only the 182 who finished are analysed, so the result describes people who stayed. Counting everyone, with dropouts as 'no change', the printed mean moves from -1.38 to -1.26; the direction and the significance of the result stay the same. In this simulation dropout depends only on starting BMI, so the gap is small; with real data it cannot be seen from completers alone.",
+      "where": "analysis.py:28",
+      "basis": "Intention to treat: the primary analysis of a trial's efficacy counts every participant enrolled (ICH E9, CONSORT). The study enrolled 200, so 200 must contribute. The fix counts each dropout as no change, one simple conservative choice among several.",
+      "basis_type": "rule",
+      "affects_current_result": true,
+      "check": "import io, json, contextlib\nsrc = open(\"analysis.py\", encoding=\"utf-8\").read()\ndef run(code):\n    out = io.StringIO()\n    with contextlib.redirect_stdout(out):\n        g = {\"__name__\": \"__main__\"}\n        exec(compile(code, \"analysis.py\", \"exec\"), g)\n    return g, out.getvalue()\ng, _ = run(src)\nobserved = int(len(g[\"change\"]))\nprint(json.dumps({\"expected\": 200, \"observed\": observed, \"ok\": observed == 200}))\n",
+      "check_suffix": ".py",
+      "command": [
+        "python3",
+        "{check}"
+      ],
+      "fix": [
+        {
+          "file": "analysis.py",
+          "old": "change = bmi_fu_c - bmi_base_c",
+          "new": "change = np.where(dropped, 0.0, bmi_followup - bmi_baseline)"
+        },
+        {
+          "file": "analysis.py",
+          "old": "Mean BMI change (completers)",
+          "new": "Mean BMI change (all enrolled, dropouts counted as no change)"
+        },
+        {
+          "file": "analysis.py",
+          "old": "Among completers, the intervention",
+          "new": "Among all enrolled, the intervention"
+        }
+      ]
+    },
+    {
+      "title": "The conclusion says BMI was reduced even when it went up",
+      "plain": "The last sentence always says the intervention 'reduced' BMI and drops the minus sign. Today BMI did fall (-1.38), so the sentence printed is right; with data where BMI rises it would say the opposite of the result.",
+      "where": "analysis.py:39-40",
+      "basis": "Change is follow-up minus baseline. A positive mean change is an increase, by the meaning of the sign.",
+      "basis_type": "rule",
+      "affects_current_result": false,
+      "check": "import io, json, contextlib\nsrc = open(\"analysis.py\", encoding=\"utf-8\").read()\ndef run(code):\n    out = io.StringIO()\n    with contextlib.redirect_stdout(out):\n        g = {\"__name__\": \"__main__\"}\n        exec(compile(code, \"analysis.py\", \"exec\"), g)\n    return g, out.getvalue()\nassert src.count(\"true_effect = -1.5\") == 1\ng, out = run(src.replace(\"true_effect = -1.5\", \"true_effect = 1.5\"))\nassert g[\"change\"].mean() > 0\nlast = [l for l in out.splitlines() if l.startswith(\"Conclusion\")][-1]\nbad = \"reduced\" in last\nprint(json.dumps({\"expected\": \"not described as a reduction\", \"observed\": \"described as a reduction\" if bad else \"not described as a reduction\", \"ok\": not bad}))\n",
+      "check_suffix": ".py",
+      "command": [
+        "python3",
+        "{check}"
+      ],
+      "fix": [
+        {
+          "file": "analysis.py",
+          "old": "the intervention reduced BMI by \"",
+          "new": "the intervention {'reduced' if change.mean() < 0 else 'increased'} BMI by \""
+        }
+      ]
+    },
+    {
+      "title": "No comparison group, yet the conclusion credits the intervention",
+      "plain": "Everyone is compared only with their own starting BMI. A fall could also come from time, season or people enrolling at a peak weight, so the output supports 'BMI fell', not 'the intervention reduced BMI'. The code calls participants 'randomised' but has one group. No run can settle this: the control data do not exist in the script.",
+      "where": "analysis.py:33,39",
+      "basis": "A before-and-after change in one group cannot separate a treatment effect from changes that would have happened anyway; efficacy is an effect relative to not receiving the intervention.",
+      "basis_type": "rule",
+      "affects_current_result": true
+    }
+  ],
+  "decisions": [
+    {
+      "decision": "Dropout is simulated at about 10% on average, while the comment says 20%.",
+      "effect": "18 of 200 people (9%) drop out in this run; at 20% about 40 would, and more of the result would rest on missing data.",
+      "question": "Should the dropout rate be 20%?",
+      "where": "analysis.py:21-22"
+    },
+    {
+      "decision": "Dropout depends only on starting BMI, not on how much weight a person lost.",
+      "effect": "This makes leaving out dropouts look nearly harmless. If people who lose less weight leave more often, the reported effect is too large.",
+      "question": "Could people who were losing less weight be more likely to leave your study?",
+      "where": "analysis.py:22"
+    }
+  ],
+  "not_checked": [
+    "Real participant data: all values are simulated inside the script.",
+    "How large the dropout bias would be if dropout depended on response to the programme.",
+    "Whether BMI is measured the same way at both visits."
+  ]
+}

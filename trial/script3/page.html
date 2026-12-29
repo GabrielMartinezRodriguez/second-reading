@@ -1,0 +1,16 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content='width=device-width'>
+<title>Second Reading</title><style>body{font:17px/1.55 Georgia,serif;max-width:44rem;margin:3rem auto;padding:0 1rem;color:#1c1c1c;background:#fff}h1{font-size:1.7rem}h2{font-size:1.2rem;margin-top:2.2rem;border-top:1px solid #bbb;padding-top:1rem}h3{font-size:1.05rem;margin-bottom:.2rem}td{padding:.15rem 1.2rem .15rem 0;vertical-align:top}code{font-size:.85em;overflow-wrap:anywhere}.m{color:#555}</style>
+<h1>Second Reading</h1><p><b>You wanted to:</b> Effect of a peer-tutoring intervention on maths test scores in secondary school students.</p>
+<p>0 demonstrated, 1 that could appear with other data, 4 decisions to confirm, 0 not demonstrated.</p>
+<h2>Demonstrated problems</h2>
+<p>None. This does not prove that the code is correct.</p>
+<h2>Would go wrong with other data</h2><p class=m>Demonstrated by a check, but the reviewers say today's result does not change.</p>
+<h3>A significant drop in scores would be reported as an improvement</h3><p>When the difference is significant the script always prints &#x27;significantly improved&#x27;, without looking at which group scored higher. Today&#x27;s conclusion is not affected (p = 0.0596, not significant), but the tutored classes scored lower here (63.4 against 67.7), so a slightly clearer result would have been reported backwards.</p><table><tr><td>Expected<td>not reported as improved<tr><td>Your code gave<td>reported as improved<tr><td>Why we expect it<td>A two-sided test is significant in either direction. &#x27;Improved&#x27; is true only when the tutored classes have the higher mean.<tr><td>Where<td><code>analysis.py:44-47</code></table>
+<h2>Decisions the AI may have made for you</h2>
+<h3>Ten classes per group.</h3><p>With this few classes only large effects are likely to be found, so &#x27;no significant effect&#x27; does not mean tutoring has no effect.</p><p><b>Was the number of classes chosen to detect the smallest improvement you care about?</b> <code>analysis.py:12</code></p>
+<h3>Scores before the intervention are not used.</h3><p>If classes differed at the start, that difference is mixed into the result.</p><p><b>Do you have earlier scores for these classes?</b> <code>analysis.py:36</code></p>
+<h3>The t-test assumes equal spread between classes in both groups (SciPy&#x27;s default).</h3><p>With equal group sizes the effect is normally small.</p><p><b>Is equal spread a reasonable assumption for your classes?</b> <code>analysis.py:36</code></p>
+<h3>The plus/minus values divide by n instead of n-1 (NumPy&#x27;s default).</h3><p>They print 4.3 and 4.7; the usual sample formula gives 4.6 and 4.9. The t-test is not affected.</p><p><b>Should the usual sample SD be shown?</b> <code>analysis.py:39-41</code></p>
+<h2>Not demonstrated</h2><p class=m>These may be wrong. No check settled them.</p>
+<h2>What was not checked</h2><ul><li>Real class data: the script simulates every score.<li>Classes of unequal size; the simulated classes all have 25 students.<li>Whether several classes share a school or teacher, which would make them not independent.</ul>
+<p class=m>0 other claims were dismissed because their own check passed on your code.</p></html>

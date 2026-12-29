@@ -1,0 +1,227 @@
+{
+  "case1": {
+    "findings": [
+      {
+        "title": "Participants who dropped out are left out of the efficacy estimate",
+        "plain": "200 people were enrolled but only the 182 who finished are analysed, so the result describes people who stayed, not the effect of offering the programme. In this simulated run the gap is small (-1.38 among completers against -1.33 for all 200 before their data were blanked), but with real data nobody can see how large it is.",
+        "where": "analysis.py:28",
+        "basis": "The usual standard for efficacy is to count everyone who was enrolled (intention to treat). The study enrolled 200, so 200 people must contribute. The fix shown counts each dropout as 'no change', a simple conservative assumption; multiple imputation or a mixed model is preferable for a final analysis.",
+        "check": "import contextlib, io, json\nns = {\"__name__\": \"__main__\"}\nwith contextlib.redirect_stdout(io.StringIO()):\n    exec(compile(open(\"analysis.py\").read(), \"analysis.py\", \"exec\"), ns)\nexpected = 200  # everyone enrolled must count in an estimate of efficacy\nobserved = int(len(ns[\"change\"]))\nprint(json.dumps({\"expected\": expected, \"observed\": observed, \"ok\": observed == expected}))\n",
+        "check_suffix": ".py",
+        "command": [
+          "python3",
+          "{check}"
+        ],
+        "fix": [
+          {
+            "file": "analysis.py",
+            "old": "# Analyse completers only (survivorship bias)",
+            "new": "# Analyse everyone enrolled; dropouts are counted as no change from baseline"
+          },
+          {
+            "file": "analysis.py",
+            "old": "change = bmi_fu_c - bmi_base_c",
+            "new": "change = np.where(dropped, 0.0, bmi_followup - bmi_baseline)"
+          },
+          {
+            "file": "analysis.py",
+            "old": "Mean BMI change (completers)",
+            "new": "Mean BMI change (all enrolled, dropouts counted as no change)"
+          },
+          {
+            "file": "analysis.py",
+            "old": "Among completers, the intervention",
+            "new": "Among all enrolled, the intervention"
+          }
+        ]
+      },
+      {
+        "title": "No comparison group, yet the conclusion credits the intervention",
+        "plain": "Everyone is compared only with their own starting BMI. A drop could also come from time, season, or people enrolling when their weight is at a peak, so the data support 'BMI fell', not 'the intervention reduced BMI'.",
+        "where": "analysis.py:33,39",
+        "basis": "A before-and-after change in a single group cannot separate the effect of a treatment from changes that would have happened anyway. The code calls participants 'randomised' but contains no second group. No small code change can fix this: it needs a control group or a more modest conclusion."
+      }
+    ],
+    "decisions": [
+      {
+        "decision": "Dropout was simulated at about 10% on average, although the comment says 20%.",
+        "effect": "18 of 200 people drop out in this run; at 20% it would be about 40, and more of the result would rest on missing data.",
+        "question": "Should the simulated dropout rate be 20%?",
+        "where": "analysis.py:21-22"
+      },
+      {
+        "decision": "Dropout depends only on starting BMI, not on how much weight a person lost.",
+        "effect": "This makes leaving out dropouts look nearly harmless. If people who lose less weight drop out more, the reported effect is too large.",
+        "question": "Could people who were losing less weight be more likely to leave your study?",
+        "where": "analysis.py:22"
+      }
+    ],
+    "not_checked": [
+      "How large the dropout bias would be with real participants.",
+      "Whether BMI is measured the same way at both visits; the data are simulated."
+    ]
+  },
+  "case2": {
+    "findings": [
+      {
+        "title": "The test data were used to choose the model, so the reported accuracy is too high",
+        "plain": "The script tries nine tree depths, keeps the one that scores best on the test data, and reports that same score as accuracy on 'held-out' data. The test data were no longer unseen, so the figure tends to be optimistic: about 3 percentage points on average over 200 reruns of this simulation (69.2% reported, 65.8% on new people). In this particular run it happened not to be too high (67.0% reported, 68.4% on new people), but the procedure cannot be relied on.",
+        "where": "analysis.py:31",
+        "basis": "If the outcome has nothing to do with the features, no model can be right more than 50% of the time on new people. The check creates that situation 200 times, and an honest procedure must average 50%.",
+        "check": "import contextlib, io, json\nimport numpy as np\n# Make the answer (y) unrelated to every feature. No model can then beat 50% on new people.\nsrc = open(\"analysis.py\").read()\nweights = \"true_w[:5] = [1.1, -0.9, 0.6, 0.5, -0.4]\"\nseed = \"np.random.seed(42)\"\nassert src.count(weights) == 1 and src.count(seed) == 1\nsrc = src.replace(weights, \"true_w[:5] = 0\")\naccs = []\nfor s in range(200):\n    ns = {\"__name__\": \"__main__\"}\n    with contextlib.redirect_stdout(io.StringIO()):\n        exec(compile(src.replace(seed, \"np.random.seed(%d)\" % s), \"analysis.py\", \"exec\"), ns)\n    accs.append(ns[\"test_acc\"])\nobserved = float(np.mean(accs))\nprint(json.dumps({\"expected\": 0.5, \"observed\": round(observed, 4), \"ok\": abs(observed - 0.5) < 0.015}))\n",
+        "check_suffix": ".py",
+        "command": [
+          "python3",
+          "{check}"
+        ],
+        "fix": [
+          {
+            "file": "analysis.py",
+            "old": "from sklearn.model_selection import train_test_split",
+            "new": "from sklearn.model_selection import cross_val_score, train_test_split"
+          },
+          {
+            "file": "analysis.py",
+            "old": "# Scan over max_depth values; pick depth with best test-set accuracy",
+            "new": "# Scan over max_depth values; pick depth by cross-validation on the training data"
+          },
+          {
+            "file": "analysis.py",
+            "old": "    clf.fit(X_train, y_train)\n    acc = accuracy_score(y_test, clf.predict(X_test))",
+            "new": "    acc = cross_val_score(clf, X_train, y_train, cv=5).mean()"
+          }
+        ]
+      }
+    ],
+    "decisions": [
+      {
+        "decision": "Only 100 people are used for testing, in one random split.",
+        "effect": "The accuracy carries a margin of roughly plus or minus 9 percentage points, which the output does not show.",
+        "question": "Do you want an interval, or repeated splits, reported next to the accuracy?",
+        "where": "analysis.py:21-23"
+      },
+      {
+        "decision": "Accuracy is the only measure reported, with no baseline.",
+        "effect": "In this simulation about half the employees leave. In real data where few leave, always predicting 'stays' could score higher than this model.",
+        "question": "Is leaving much rarer than staying in your real data?",
+        "where": "analysis.py:39"
+      }
+    ],
+    "not_checked": [
+      "Whether a decision tree is the best type of model for these data.",
+      "How the model behaves on real HR data; the data are simulated."
+    ]
+  },
+  "case3": {
+    "findings": [
+      {
+        "title": "A significant drop in scores would be reported as an improvement",
+        "plain": "Whenever the result is significant the script prints that tutoring 'significantly improved' scores, without looking at which group did better. Today's printed conclusion is not affected (p = 0.06, not significant), but the tutored classes did score lower here (63.4 against 67.7), so a slightly stronger result would have been reported backwards. It is rare under the script's own assumptions (7 of 6,000 reruns).",
+        "where": "analysis.py:44-45",
+        "basis": "A two-sided test only says that the groups differ. 'Improved' is true only when the tutored classes have the higher mean, so the number of 'improved' conclusions with a lower tutored mean must be zero.",
+        "check": "import contextlib, io, json\n# Rerun the study with other random draws. Count the runs where the tutored classes\n# scored LOWER on average and the printed conclusion still says tutoring improved scores.\nsrc = open(\"analysis.py\").read()\nseed = \"np.random.seed(42)\"\nassert src.count(seed) == 1\nwrong = lower_and_significant = 0\nfor s in range(6000):\n    ns = {\"__name__\": \"__main__\"}\n    buf = io.StringIO()\n    with contextlib.redirect_stdout(buf):\n        exec(compile(src.replace(seed, \"np.random.seed(%d)\" % s), \"analysis.py\", \"exec\"), ns)\n    lower = ns[\"intervention_class_avgs\"].mean() < ns[\"control_class_avgs\"].mean()\n    if lower and ns[\"p_value\"] < 0.05:\n        lower_and_significant += 1\n        wrong += \"significantly improved\" in buf.getvalue()\nassert lower_and_significant > 0, \"the situation never came up, so the check says nothing\"\nprint(json.dumps({\"expected\": 0, \"observed\": wrong, \"ok\": wrong == 0}))\n",
+        "check_suffix": ".py",
+        "command": [
+          "python3",
+          "{check}"
+        ],
+        "fix": [
+          {
+            "file": "analysis.py",
+            "old": "    print(f\"Conclusion: The peer-tutoring intervention significantly improved \"",
+            "new": "    direction = (\"improved\" if intervention_class_avgs.mean() > control_class_avgs.mean()\n                 else \"lowered\")\n    print(f\"Conclusion: The peer-tutoring intervention significantly {direction} \""
+          }
+        ]
+      }
+    ],
+    "decisions": [
+      {
+        "decision": "Ten classes per group.",
+        "effect": "With this few classes only large effects are likely to be found, so 'no significant effect' does not mean tutoring has no effect.",
+        "question": "Was the number of classes chosen to detect the smallest improvement you care about?",
+        "where": "analysis.py:12"
+      },
+      {
+        "decision": "Scores before the intervention are not used.",
+        "effect": "If classes differed at the start, that difference is mixed into the result.",
+        "question": "Do you have earlier scores for these classes?",
+        "where": "analysis.py:36"
+      }
+    ],
+    "not_checked": [
+      "Whether several classes share a school or teacher, which would make them not independent.",
+      "Classes of unequal size; the simulated classes all have 25 students."
+    ]
+  },
+  "case4": {
+    "findings": [],
+    "decisions": [
+      {
+        "decision": "Bonferroni was applied over all 13 metrics as equals.",
+        "effect": "It is strict. 'clicks' (p = 0.037) and 'feature_uses' (p = 0.032) are not counted as differences.",
+        "question": "Did you name one main metric before the test started?",
+        "where": "analysis.py:24"
+      },
+      {
+        "decision": "Average values are compared with a t-test although the values are strongly skewed.",
+        "effect": "With 200 users per group this is reasonable: in 20,000 simulated tests with no real difference, false alarms were 0.37% against a target of 0.38%. With much smaller groups or more extreme values it may not hold.",
+        "question": "Are averages, rather than typical (median) users, what you want to compare?",
+        "where": "analysis.py:31"
+      }
+    ],
+    "not_checked": [
+      "Whether real metrics are related to each other; here they are simulated as independent.",
+      "Whether 200 users per group is enough to detect the difference that matters to you.",
+      "Real metric types such as counts or percentages; all 13 are simulated from the same distribution."
+    ]
+  },
+  "case5": {
+    "findings": [],
+    "decisions": [
+      {
+        "decision": "Average days are compared with a t-test, although length of stay has a long tail of very long stays.",
+        "effect": "The false-alarm rate is fine at these group sizes (4.7% against a 5% target in 20,000 simulations). But under the script's own assumptions the test finds the difference only 11% of the time, against 23-24% for a rank test or a t-test on log days, which ask about typical stays instead of averages. In this run the conclusion is the same with all of them (p = 0.92, 0.44 and 0.52).",
+        "question": "Do you care about average days (for example, for bed costs) rather than the stay of a typical patient?",
+        "where": "analysis.py:17"
+      },
+      {
+        "decision": "The t-test assumes that both groups have the same spread.",
+        "effect": "No practical change here: without that assumption p is also 0.92.",
+        "question": "Should the version that allows different spreads (Welch) be used?",
+        "where": "analysis.py:17"
+      },
+      {
+        "decision": "60 and 55 patients, with no margin of error reported for the difference.",
+        "effect": "'No significant difference' here does not show that the stays are equal: a real difference of the size simulated would usually be missed.",
+        "question": "Do you want a confidence interval for the difference in days?",
+        "where": "analysis.py:12,27"
+      }
+    ],
+    "not_checked": [
+      "Whether patients were assigned at random or differ in severity; the script has no such information.",
+      "Deaths, transfers or patients still in hospital, which would need a different analysis."
+    ]
+  },
+  "case6": {
+    "findings": [],
+    "decisions": [
+      {
+        "decision": "The test assumes that both groups have the same spread on the log scale.",
+        "effect": "Unlikely to matter here: the spreads are close (0.86 and 0.72) and the difference is very large (t = 11).",
+        "question": "Should the version that allows different spreads (Welch) be used?",
+        "where": "analysis.py:38"
+      },
+      {
+        "decision": "The fold-change is reported without a margin of error.",
+        "effect": "The reader sees 4.1 times but not how precise that is.",
+        "question": "Do you want a confidence interval for the fold-change?",
+        "where": "analysis.py:39"
+      }
+    ],
+    "not_checked": [
+      "The conclusion always says 'higher' when significant, without checking the direction. It is right for this result (4.1 times higher); I did not test data where vaccinated people have lower titres.",
+      "Titres of zero or below the detection limit, which cannot be log-transformed directly; the simulated data have none.",
+      "Whether groups were comparable before the injection; there are no baseline titres."
+    ]
+  }
+}

@@ -1,0 +1,181 @@
+{
+ "case1": {
+  "findings": [
+   {
+    "title": "No comparison group, so the weight change cannot be credited to the intervention",
+    "plain": "The script calls the 200 people 'randomised' but has only one group. It tests whether BMI changed over 12 weeks, not whether it changed more than it would have without the programme, yet the conclusion says the intervention reduced BMI.",
+    "where": "analysis.py:33",
+    "basis": "Efficacy means an effect relative to not receiving the intervention. A before/after change in one group also contains time trends and any other cause of change. Not checked by a run: the control data needed do not exist in the script."
+   },
+   {
+    "title": "The efficacy result covers only the people who stayed",
+    "plain": "The 18 of 200 people who dropped out are removed and no result is given for everyone enrolled. The script itself makes heavier people more likely to leave. In this simulation the removal does not shift the average (3000 repeats: -1.498 among completers, -1.499 among all), but with real data it can, if people who respond badly leave.",
+    "where": "analysis.py:28",
+    "basis": "The standard primary analysis of efficacy includes everyone enrolled, with a stated treatment of missing outcomes. The omission is visible in the code; the size of any bias cannot be known from completers alone, so no check is attached."
+   }
+  ],
+  "decisions": [
+   {
+    "decision": "Dropout is simulated at about 10%, while the comment says 20%.",
+    "effect": "This run loses 18 people (9%); the average over 3000 repeats is 10.0%.",
+    "question": "Should the dropout rate be 20%?",
+    "where": "analysis.py:21-22"
+   },
+   {
+    "decision": "The conclusion always says 'reduced', using the size of the change without its sign.",
+    "effect": "Correct for this run (-1.38), but a BMI increase would also be reported as a reduction.",
+    "question": "Should the wording follow the sign of the change?",
+    "where": "analysis.py:39-40"
+   }
+  ],
+  "not_checked": [
+   "Real participant data: all values are simulated inside the script.",
+   "How results would change if dropout depended on response to the programme."
+  ]
+ },
+ "case2": {
+  "findings": [
+   {
+    "title": "The reported accuracy uses the same people who chose the model",
+    "plain": "The tree depth is picked because it scores best on the test employees, and that same score is then reported as accuracy on held-out data. This makes the number too optimistic. With pure coin-flip labels, where 50% is the best possible, the script still reports more than 50% on average.",
+    "where": "analysis.py:31",
+    "basis": "When labels are fair coin flips unrelated to the features, the expected accuracy of any model on truly unseen people is exactly 50%, whatever the method.",
+    "check": "import io, json, contextlib\nimport numpy as np\nsrc = open(\"analysis.py\").read()\na = \"prob = 1 / (1 + np.exp(-(X @ true_w)))\"\nb = \"np.random.seed(42)\"\nc = \"test_size=0.2, random_state=42\"\nassert src.count(a) == 1 and src.count(b) == 1 and src.count(c) == 1\n# Labels become fair coin flips: no model can truly beat 50 % on unseen people.\nsrc = src.replace(a, \"prob = np.full(n, 0.5)\")\nscores = []\nfor k in range(200):\n    s = src.replace(b, f\"np.random.seed({k})\").replace(c, f\"test_size=0.2, random_state={k}\")\n    g = {}\n    with contextlib.redirect_stdout(io.StringIO()):\n        exec(compile(s, \"analysis.py\", \"exec\"), g)\n    scores.append(g[\"test_acc\"])\nm = float(np.mean(scores))\nprint(json.dumps({\"expected\": 0.5, \"observed\": round(m, 4), \"ok\": abs(m - 0.5) < 0.015}))\n",
+    "check_suffix": ".py",
+    "command": [
+     "python3",
+     "{check}"
+    ],
+    "fix": [
+     {
+      "file": "analysis.py",
+      "old": "from sklearn.model_selection import train_test_split",
+      "new": "from sklearn.model_selection import train_test_split, cross_val_score"
+     },
+     {
+      "file": "analysis.py",
+      "old": "    acc = accuracy_score(y_test, clf.predict(X_test))",
+      "new": "    acc = cross_val_score(clf, X_train, y_train, cv=5).mean()"
+     }
+    ]
+   }
+  ],
+  "decisions": [
+   {
+    "decision": "Only accuracy is reported, with no comparison to always predicting the most common outcome.",
+    "effect": "67.0% on 100 people cannot be judged without that reference.",
+    "question": "Do you want the majority-class accuracy printed next to it?",
+    "where": "analysis.py:39-44"
+   },
+   {
+    "decision": "One random 80/20 split is used, so the test set has 100 people.",
+    "effect": "The reported figure carries roughly plus or minus 9 points of sampling uncertainty.",
+    "question": "Is a single split enough for your purpose?",
+    "where": "analysis.py:21-23"
+   }
+  ],
+  "not_checked": [
+   "Real HR data: all values are simulated inside the script."
+  ]
+ },
+ "case3": {
+  "findings": [
+   {
+    "title": "A significant drop in scores would be reported as an improvement",
+    "plain": "When the difference is significant, the script always says tutoring 'improved' scores without looking at the direction. Today's printed conclusion is not affected (p = 0.0596), but the tutored classes actually scored lower (63.4 against 67.7), so a slightly stronger result would have printed the opposite of the truth.",
+    "where": "analysis.py:44-45",
+    "basis": "If tutored classes score clearly lower than control classes, the scores did not improve. This follows from the meaning of the word, not from the code.",
+    "check": "import io, json, contextlib\nsrc = open(\"analysis.py\").read()\na = \"np.random.normal(loc=68, scale=6\"\nassert src.count(a) == 1\n# Tutored classes now score far below control classes (about 40 against 65).\nsrc = src.replace(a, \"np.random.normal(loc=40, scale=6\")\ng, out = {}, io.StringIO()\nwith contextlib.redirect_stdout(out):\n    exec(compile(src, \"analysis.py\", \"exec\"), g)\nassert g[\"intervention_class_avgs\"].mean() < g[\"control_class_avgs\"].mean() and g[\"p_value\"] < 0.05\nline = [l for l in out.getvalue().splitlines() if l.startswith(\"Conclusion\")][0]\nsays = \"improved\" if \"improved\" in line else \"not improved\"\nprint(json.dumps({\"expected\": \"not improved\", \"observed\": says, \"ok\": says == \"not improved\"}))\n",
+    "check_suffix": ".py",
+    "command": [
+     "python3",
+     "{check}"
+    ],
+    "fix": [
+     {
+      "file": "analysis.py",
+      "old": "    print(f\"Conclusion: The peer-tutoring intervention significantly improved \"",
+      "new": "    print(f\"Conclusion: The peer-tutoring intervention significantly {'improved' if t_stat < 0 else 'lowered'} \""
+     }
+    ]
+   }
+  ],
+  "decisions": [
+   {
+    "decision": "The plus/minus values divide by n instead of n-1 (NumPy's default).",
+    "effect": "With 10 classes the printed spreads are about 5% smaller than the usual sample SD. The t-test is not affected.",
+    "question": "Should the usual sample SD be shown?",
+    "where": "analysis.py:39-41"
+   }
+  ],
+  "not_checked": [
+   "Real class data, unequal class sizes and baseline scores: the script simulates equal classes and no baseline."
+  ]
+ },
+ "case4": {
+  "findings": [],
+  "decisions": [
+   {
+    "decision": "Users with very uneven (skewed) values are compared by their averages.",
+    "effect": "With 200 users per group this is usually reasonable, but it answers a question about means, not typical users.",
+    "question": "Is the mean the quantity you care about for every metric?",
+    "where": "analysis.py:31"
+   },
+   {
+    "decision": "Bonferroni treats all 13 metrics as equally important.",
+    "effect": "Two metrics with p below 0.05 (clicks 0.0373, feature uses 0.0324) are not called significant.",
+    "question": "Was one metric chosen in advance as the main one?",
+    "where": "analysis.py:24"
+   }
+  ],
+  "not_checked": [
+   "Real user logs: duplicates, users in both groups and missing values cannot be examined, since the data are simulated."
+  ]
+ },
+ "case5": {
+  "findings": [],
+  "decisions": [
+   {
+    "decision": "Average stay is compared with a t-test on raw days, although stays are strongly skewed.",
+    "effect": "The conclusion here is the same with other tests (raw p = 0.92, log scale p = 0.52, Mann-Whitney p = 0.44). In simulation the raw test kept its false-alarm rate near 5%, but found this script's built-in difference 11% of the time, against 24% on the log scale.",
+    "question": "Do you want to compare mean days, rather than typical (median or log-scale) stay?",
+    "where": "analysis.py:17"
+   },
+   {
+    "decision": "The t-test assumes both groups have the same spread (SciPy's default).",
+    "effect": "Spreads are 6.5 and 9.2 days. The version without that assumption also gives p = 0.92.",
+    "question": "Should the unequal-spread (Welch) version be used?",
+    "where": "analysis.py:17"
+   }
+  ],
+  "not_checked": [
+   "Deaths, transfers and patients still in hospital, which affect real length-of-stay data; the data are simulated."
+  ]
+ },
+ "case6": {
+  "findings": [],
+  "decisions": [
+   {
+    "decision": "The normality check is printed but never changes what happens next.",
+    "effect": "No effect here (p = 0.77 and 0.41), but the t-test would run even if the check failed.",
+    "question": "Should the script stop or switch test when normality fails?",
+    "where": "analysis.py:28-31"
+   },
+   {
+    "decision": "Any significant difference is worded as 'higher' in the vaccinated group.",
+    "effect": "Correct for this run (4.1-fold higher), but a significantly lower result would also be called higher.",
+    "question": "Should the wording follow the direction?",
+    "where": "analysis.py:43-46"
+   },
+   {
+    "decision": "The printed SDs divide by n instead of n-1.",
+    "effect": "About 0.6% smaller than the usual SD; the test is not affected.",
+    "question": "Should the usual sample SD be shown?",
+    "where": "analysis.py:33-35"
+   }
+  ],
+  "not_checked": [
+   "Titres below the detection limit or equal to zero, which would break the log step; the simulated data contain none."
+  ]
+ }
+}

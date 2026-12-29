@@ -1,6 +1,8 @@
 ---
 name: second-reading
 description: Second reading of analysis code written with AI, for scientists who are not software engineers. Use when someone asks whether their analysis code is right, wants AI-written code checked, or asks what the AI decided for them.
+license: MIT
+compatibility: Follows the open Agent Skills format. Needs Python 3.9 or later and permission to run code. Docker is optional.
 ---
 # Second Reading
 
@@ -10,7 +12,7 @@ Produce one page: problems demonstrated by a check that ran, decisions the AI ma
 Ask for two or three sentences on what the code should calculate, and one result the scientist already knows, if any. Do not read or summarise the conversation in which the code was written. Before the first run, say that the code goes to the AI provider they use, and that private data should be replaced with a small sample.
 
 ## 2. Three independent readings
-Start three separate subagents. Each gets only the intent, the code and its role. They do not see each other's notes.
+Start three separate subagents. If the product has none, do the three readings one after another, write each to its own file before starting the next, and say on the page that they were not independent. Each reader gets only the intent, the code and its role. They do not see each other's notes.
 - **Data:** loading, joins, missing values, filters, duplicates, units, order of rows.
 - **Method:** formulas, statistics, leakage, independence, multiple comparisons, conclusions the output does not support.
 - **Edges:** empty groups, zeros, one item, ties, negative values, random seeds, silent failures.
@@ -21,7 +23,7 @@ Each reader returns findings and decisions in the format below. Tell them that c
 A fourth subagent, with a clean context, merges duplicates and tries to refute each finding. It rejects a finding when the expected value comes from the code under review, when the source named in `basis_type` does not support that value, when the check tests something the intent does not ask for, or when the fix changes the intended method. It may repair a check. It may not raise new findings.
 
 ## 4. Let the run decide
-Write `review.json` and run `python3 second_reading.py CODE_DIR review.json --out REPORT_DIR`. Use `--docker IMAGE` when Docker is available, since it blocks the network. Without it the checks run with the user's own permissions, so show them the checks and ask first. Never move a finding into the demonstrated section by hand.
+Write `review.json` and run `python3 scripts/second_reading.py CODE_DIR review.json --out REPORT_DIR`. Use `--docker IMAGE` when Docker is available, since it blocks the network. Without it the checks run with the user's own permissions, so show them the checks and ask first. Never move a finding into the demonstrated section by hand.
 
 ```json
 {

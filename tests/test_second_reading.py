@@ -1,7 +1,7 @@
 import json, subprocess, sys, tempfile, unittest
 from pathlib import Path
 
-TOOL = Path(__file__).parents[1] / "second_reading.py"
+TOOL = Path(__file__).parents[1] / "skills/second-reading/scripts/second_reading.py"
 CODE = "def mean(xs):\n    return sum(xs) / (len(xs) - 1)\n"
 CHECK = "import json\nfrom a import mean\nv = mean([2, 4])\nprint(json.dumps({'expected': 3, 'observed': v, 'ok': v == 3}))\n"
 FIX = [{"file": "a.py", "old": "(len(xs) - 1)", "new": "len(xs)"}]

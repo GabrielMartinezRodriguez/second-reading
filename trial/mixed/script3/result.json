@@ -1,0 +1,65 @@
+{
+  "intent": "Effect of a peer-tutoring intervention on maths test scores in secondary school students.",
+  "findings": [
+    {
+      "title": "A significant drop in scores would be reported as an improvement",
+      "plain": "The script calls any significant difference an improvement, even when tutored classes score lower. The supplied run gave 63.4 for tutoring and 67.7 for control, but p = 0.0596 kept it out of that branch.",
+      "where": "analysis.py:44-47",
+      "basis": "A two-sided t-test can detect differences in either direction. Improvement in mean score requires a positive difference when subtracting control from tutoring. With seed 171 the difference is about −4.49 points, so the direction is lower.",
+      "check": "import contextlib, io, json, runpy\nfrom unittest.mock import patch\nimport numpy as np\nfrom scipy import stats\n\n# Change only the random draw. Keep both groups and the test unchanged.\nnp.random.seed(171)\nout = io.StringIO()\nwith patch.object(np.random, 'seed', return_value=None), contextlib.redirect_stdout(out):\n    runpy.run_path('analysis.py', run_name='__main__')\nlines = out.getvalue().splitlines()\nassert any(line.startswith('Control ') and 'class mean = 69.2' in line for line in lines)\nassert any(line.startswith('Intervention ') and 'class mean = 64.7' in line for line in lines)\nassert any('p = 0.0468' in line for line in lines)\nline = next(line for line in lines if line.startswith('Conclusion:'))\nobserved = 'improved' if 'significantly improved' in line else 'lowered' if 'significantly lowered' in line else line\nprint(json.dumps({'expected': 'lowered', 'observed': observed, 'ok': observed == 'lowered'}))\n",
+      "check_suffix": ".py",
+      "fix": [
+        {
+          "file": "analysis.py",
+          "old": "    print(f\"Conclusion: The peer-tutoring intervention significantly improved \"",
+          "new": "    direction = (\"improved\" if intervention_class_avgs.mean() > control_class_avgs.mean()\n                 else \"lowered\")\n    print(f\"Conclusion: The peer-tutoring intervention significantly {direction} \""
+        }
+      ],
+      "basis_type": "rule",
+      "affects_current_result": false,
+      "status": "latent",
+      "before": {
+        "ok": false,
+        "expected": "lowered",
+        "observed": "improved"
+      },
+      "after": {
+        "ok": true,
+        "expected": "lowered",
+        "observed": "lowered"
+      }
+    }
+  ],
+  "decisions": [
+    {
+      "decision": "The ± values use the population formula for the standard deviation (divide by 10, not 9).",
+      "effect": "They print 4.3 and 4.7; the usual sample formula gives 4.6 and 4.9. The t-test is not affected.",
+      "question": "Do you want the sample standard deviation in the report?",
+      "where": "analysis.py:39,41"
+    },
+    {
+      "decision": "The t-test assumes equal spread between classes in both groups.",
+      "effect": "If the groups have different variances, allowing for that can change the p-value.",
+      "question": "Is equal spread a reasonable assumption for your classes?",
+      "where": "analysis.py:36"
+    },
+    {
+      "decision": "Ten classes per group.",
+      "effect": "With ten classes per group, a small improvement may go undetected.",
+      "question": "Was the number of classes chosen to detect the smallest improvement you care about?",
+      "where": "analysis.py:12"
+    },
+    {
+      "decision": "Scores before the intervention are not used.",
+      "effect": "The comparison cannot separate pre-existing differences from changes during tutoring.",
+      "question": "Do you have earlier scores for these classes?",
+      "where": "analysis.py:36"
+    }
+  ],
+  "not_checked": [
+    "Real classroom data, including baseline scores and unequal class sizes.",
+    "Whether classes share teachers or schools, which could make their scores dependent.",
+    "Statistical power with ten classes per group."
+  ],
+  "refuted": []
+}

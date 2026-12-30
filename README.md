@@ -17,6 +17,7 @@ Then ask for a second reading of your code. The first trial used Claude Code. Th
 Tests: `python3 -m unittest discover -s tests`
 
 ## Limits
+- In the optional mixed mode your code goes to two AI providers. In our first try it was not better than one vendor. See `TRIAL.md`.
 - A demonstrated problem depends on the expected value being right. Read the line "Why we expect it".
 - Without `--docker`, checks run with your permissions, on your machine or in the environment of the product you use. Only a copy of the code is changed.
 - Your code is sent to the AI provider your agent uses.

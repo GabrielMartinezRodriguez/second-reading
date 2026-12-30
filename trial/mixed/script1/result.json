@@ -1,0 +1,91 @@
+{
+  "intent": "Study: Efficacy of a 12-week weight-loss intervention in overweight adults.",
+  "findings": [
+    {
+      "title": "The conclusion credits the intervention for the entire decrease",
+      "plain": "Mean BMI fell by 1.38 units among completers. The test compares their change with zero and cannot tell how much BMI would have changed without the programme.",
+      "where": "analysis.py:33,39-40",
+      "basis": "By definition, a causal effect compares outcomes at the same time with and without treatment. A baseline measurement cannot establish the untreated outcome at week 12. The simulation assumes an effect, but the before-and-after test does not establish that the observed decrease is that effect.",
+      "basis_type": "rule",
+      "affects_current_result": true,
+      "check": "import contextlib, io, json, runpy\nout = io.StringIO()\nwith contextlib.redirect_stdout(out):\n    runpy.run_path('analysis.py', run_name='__main__')\nline = next(s for s in out.getvalue().splitlines() if s.startswith('Conclusion:'))\n# Check the printed attribution only. No untreated outcomes are available.\nobserved = 'credits intervention' if 'the intervention reduced BMI' in line else 'no such attribution'\nprint(json.dumps(dict(expected='no such attribution', observed=observed, ok=observed=='no such attribution')))\n",
+      "check_suffix": ".py",
+      "fix": [
+        {
+          "file": "analysis.py",
+          "old": "the intervention reduced BMI by",
+          "new": "mean BMI fell by"
+        }
+      ],
+      "status": "demonstrated",
+      "before": {
+        "ok": false,
+        "expected": "no such attribution",
+        "observed": "credits intervention"
+      },
+      "after": {
+        "ok": true,
+        "expected": "no such attribution",
+        "observed": "no such attribution"
+      }
+    },
+    {
+      "title": "An increase would also be reported as a reduction",
+      "plain": "The final sentence always reports a decrease. Its direction matches this run, but it reverses the result when average BMI rises.",
+      "where": "analysis.py:39-40",
+      "basis": "An increase means that follow-up exceeds baseline. If each participant gains either one or two BMI units, any nonempty subset must have a positive mean change.",
+      "basis_type": "rule",
+      "affects_current_result": false,
+      "check": "import contextlib, io, json, runpy\nfrom unittest.mock import patch\nimport numpy as np\nout = io.StringIO()\n# Alternate gains of 1 and 2 after the simulation's -1.5 shift.\nwith patch.object(np.random, 'randn', lambda n: np.resize([1.25, 1.75], n)), contextlib.redirect_stdout(out):\n    g = runpy.run_path('analysis.py', run_name='__main__')\nassert len(g['bmi_fu_c']) and np.all(g['bmi_fu_c'] > g['bmi_base_c'])\nline = next(s for s in out.getvalue().splitlines() if s.startswith('Conclusion:'))\nobserved = 'increase' if 'rose' in line or 'increased' in line else line\nprint(json.dumps(dict(expected='increase', observed=observed, ok=observed=='increase')))\n",
+      "check_suffix": ".py",
+      "fix": [
+        {
+          "file": "analysis.py",
+          "old": "print(f\"Conclusion: Among completers, the intervention reduced BMI by \"\n      f\"{abs(change.mean()):.2f} units (p = {p:.4f}).\")",
+          "new": "direction = \"fell\" if change.mean() < 0 else \"rose\" if change.mean() > 0 else \"was unchanged\"\nprint(f\"Conclusion: Among completers, mean BMI {direction} \"\n      f\"(mean change {change.mean():+.2f} units, p = {p:.4f}).\")"
+        }
+      ],
+      "status": "latent",
+      "before": {
+        "ok": false,
+        "expected": "increase",
+        "observed": "Conclusion: Among completers, the intervention reduced BMI by 1.50 units (p = 0.0000)."
+      },
+      "after": {
+        "ok": true,
+        "expected": "increase",
+        "observed": "increase"
+      }
+    }
+  ],
+  "decisions": [
+    {
+      "decision": "Only participants with both measurements contribute to the mean.",
+      "effect": "The result describes 182 completers. The other 18 participants have no observed follow-up BMI.",
+      "question": "Should the estimate be limited to completers?",
+      "where": "analysis.py:28-32"
+    },
+    {
+      "decision": "The average dropout probability is 10% despite a comment specifying 20%.",
+      "effect": "18 of 200 participants dropped out in this run. A 20% rate would imply about 40 expected dropouts.",
+      "question": "Should the simulation target 20% dropout?",
+      "where": "analysis.py:21-24"
+    },
+    {
+      "decision": "Dropout probability depends only on starting BMI.",
+      "effect": "If people who lose less weight are more likely to leave, the completer average could overstate weight loss.",
+      "question": "Should dropout also depend on BMI change?",
+      "where": "analysis.py:22-24"
+    }
+  ],
+  "not_checked": [
+    "No untreated comparison was available to estimate the causal effect. The attribution check tests only the printed wording.",
+    "Real participants’ measurements, reasons for leaving and missing outcomes were unavailable. Dropout linked to weight loss was not simulated."
+  ],
+  "refuted": [
+    {
+      "title": "All 200 enrollees must contribute to the estimate",
+      "reason": "The study sentence specifies no analysis population or rule for missing outcomes. The report explicitly limits its estimate to completers. Counting 200 comes from the script's enrollment count, and assigning zero change to each dropout changes the method without evidence for those values. The difference in sample sizes alone does not demonstrate bias."
+    }
+  ]
+}

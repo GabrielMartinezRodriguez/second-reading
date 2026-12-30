@@ -1,0 +1,13 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content='width=device-width'>
+<title>Second Reading</title><style>body{font:17px/1.55 Georgia,serif;max-width:44rem;margin:3rem auto;padding:0 1rem;color:#1c1c1c;background:#fff}h1{font-size:1.7rem}h2{font-size:1.2rem;margin-top:2.2rem;border-top:1px solid #bbb;padding-top:1rem}h3{font-size:1.05rem;margin-bottom:.2rem}td{padding:.15rem 1.2rem .15rem 0;vertical-align:top}code{font-size:.85em;overflow-wrap:anywhere}.m{color:#555}</style>
+<h1>Second Reading</h1><p><b>You wanted to:</b> Study: Predicting employee attrition from HR survey and performance features.</p>
+<p>1 demonstrated, 0 that could appear with other data, 3 decisions to confirm, 0 not demonstrated.</p>
+<h2>Demonstrated problems</h2>
+<h3>The test outcomes helped choose the tree depth</h3><p>The script picks the best of nine depths using the same 100 employees it calls held out, which can make accuracy look too high. Choosing depth using only the training data changed the depth from 3 to 2 and the score from 67% to 65% on the same test set.</p><table><tr><td>Expected<td>False<tr><td>Your code gave<td>True<tr><td>Why we expect it<td>By definition, held-out test outcomes must be excluded from model selection. Reversing only those binary outcomes must therefore leave the selected depth unchanged. The check reports whether the depth changed.<tr><td>Where<td><code>analysis.py:26-44</code></table>
+<h2>Decisions the AI may have made for you</h2>
+<h3>Use one random 80/20 split.</h3><p>Each of the 100 test employees accounts for one percentage point of accuracy. A different split could change the score.</p><p><b>Is one random split sufficient for this study?</b> <code>analysis.py:21-23</code></p>
+<h3>Report accuracy alone without a baseline.</h3><p>Always predicting the more common training outcome, leaving, would score 49% on this test set. The output omits that comparison.</p><p><b>Should the report include the training majority baseline?</b> <code>analysis.py:39-44</code></p>
+<h3>Keep the shallower tree when scores tie.</h3><p>This favors a simpler model in a tie. Depth 3 was the sole winner in the original run.</p><p><b>Should ties favor the shallower tree?</b> <code>analysis.py:26-34</code></p>
+<h2>Not demonstrated</h2><p class=m>These may be wrong. No check settled them.</p>
+<h2>What was not checked</h2><ul><li>Performance on real HR records. The script simulates all employees.<li>Stability of the chosen depth across different train/test splits.<li>Whether another type of model would predict attrition better.</ul>
+<p class=m>0 other claims were dismissed because their own check passed on your code.</p></html>

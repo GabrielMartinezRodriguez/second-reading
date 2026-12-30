@@ -1,0 +1,64 @@
+{
+  "intent": "Comparing serum antibody titres between vaccinated and unvaccinated control groups four weeks post-injection.",
+  "findings": [
+    {
+      "title": "Significantly lower titres would be reported as higher",
+      "plain": "The conclusion says “higher” for any significant difference. The supplied data support that wording (4.10×), but the script also says “higher” when every vaccinated titre is below every control titre.",
+      "where": "analysis.py:43-46",
+      "basis": "A two-sided test can detect a difference in either direction. The check uses symmetric pairs on the log scale, so the geometric means are 10 for vaccinated participants and 40 for controls. Their ratio is 0.25, which means lower.",
+      "basis_type": "rule",
+      "affects_current_result": false,
+      "check": "import contextlib, io, json, runpy\nfrom unittest.mock import patch\nimport numpy as np\nfrom scipy.stats import norm\n\ndef sample(n, scale):\n    return scale * np.exp(0.2 * norm.ppf((np.arange(n) + 0.5) / n))\n\nvacc, ctrl = sample(80, 10), sample(75, 40)\nassert max(vacc) < min(ctrl)\nout = io.StringIO()\nwith patch('numpy.random.lognormal', side_effect=[vacc, ctrl]), contextlib.redirect_stdout(out):\n    runpy.run_path('analysis.py', run_name='__main__')\nline = next(s for s in out.getvalue().splitlines() if s.startswith('Conclusion:'))\nobserved = next((w for w in ('higher', 'lower') if 'significantly ' + w in line), line)\nprint(json.dumps({'expected': 'lower', 'observed': observed, 'ok': observed == 'lower'}))\n",
+      "check_suffix": ".py",
+      "fix": [
+        {
+          "file": "analysis.py",
+          "old": "had significantly higher antibody \"",
+          "new": "had significantly {'higher' if t_stat > 0 else 'lower'} antibody \""
+        }
+      ],
+      "status": "latent",
+      "before": {
+        "ok": false,
+        "expected": "lower",
+        "observed": "higher"
+      },
+      "after": {
+        "ok": true,
+        "expected": "lower",
+        "observed": "lower"
+      }
+    }
+  ],
+  "decisions": [
+    {
+      "decision": "The t-test assumes equal variance in the two groups on the log scale.",
+      "effect": "Welch’s test changes t from 10.998 to 11.060. The difference remains significant.",
+      "question": "Should the analysis use Welch’s test?",
+      "where": "analysis.py:38"
+    },
+    {
+      "decision": "The script reports the normality checks and always proceeds to the t-test.",
+      "effect": "Neither check flags a departure at 0.05 (p = 0.7720 and 0.4108). A smaller p-value would also leave the test unchanged.",
+      "question": "Should the script warn if either normality p-value falls below 0.05?",
+      "where": "analysis.py:28-38"
+    },
+    {
+      "decision": "The reported log-scale standard deviations use n as the divisor.",
+      "effect": "Using n − 1 changes the displayed values from 0.856 and 0.718 to 0.862 and 0.723. The t-test is unchanged.",
+      "question": "Should the script report sample standard deviations using n − 1?",
+      "where": "analysis.py:32-35"
+    },
+    {
+      "decision": "The script reports the geometric mean ratio without a confidence interval.",
+      "effect": "Readers see the 4.10× estimate without a range showing its precision.",
+      "question": "Should the report include a confidence interval for the ratio?",
+      "where": "analysis.py:39-42"
+    }
+  ],
+  "not_checked": [
+    "Handling of zero titres or results below a detection limit. The simulation produces positive titres and specifies no detection limit.",
+    "Whether the groups were comparable before injection. No baseline titres were supplied."
+  ],
+  "refuted": []
+}

@@ -22,12 +22,16 @@ Each reader returns findings and decisions in the format below. Tell them that c
 ## 3. One verifier
 A fourth subagent, with a clean context, or a separate last pass if the product has no subagents, merges duplicates and tries to refute each finding. It rejects a finding when the expected value comes from the code under review, when the source named in `basis_type` does not support that value, when the check tests something the intent does not ask for, or when the fix changes the intended method. It may repair a check. It may not raise new findings.
 
+### Mixed mode, optional
+Use it when the scientist has tools from two AI vendors and agrees that the code goes to both. One vendor's model does the readings and the other vendor's model verifies. Pass the readers' notes as files, without saying which findings you expect to survive. If the verifier rejects a finding that has a runnable check, keep it with `disputed` set to the reason, so the page shows it as a doubt. Agreement between models proves nothing: the run still decides.
+
 ## 4. Let the run decide
 Write `review.json` and run `python3 scripts/second_reading.py CODE_DIR review.json --out REPORT_DIR`. Use `--docker IMAGE` when Docker is available, since it blocks the network. Without it the checks run with the user's own permissions, so show them the checks and ask first. Never move a finding into the demonstrated section by hand.
 
 ```json
 {
   "intent": "what the scientist wanted",
+  "models": ["name of each model used"],
   "findings": [{
     "title": "short", "plain": "one or two sentences without jargon", "where": "file:line",
     "basis": "why the expected value is right, independent of this code",

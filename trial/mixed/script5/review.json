@@ -1,0 +1,30 @@
+{
+  "intent": "Comparing hospital length-of-stay between two treatment groups.",
+  "findings": [],
+  "refuted": [],
+  "decisions": [
+    {
+      "decision": "The t-test compares mean days. Very long stays can strongly influence the mean.",
+      "effect": "The original test gave p = 0.9217. Testing log days gave p = 0.5171 and comparing ranks gave p = 0.4447. These tests ask different questions, but none found a significant difference at 5%.",
+      "question": "Is mean length of stay in days the outcome you want to compare?",
+      "where": "analysis.py:17"
+    },
+    {
+      "decision": "The t-test assumes equal population variances.",
+      "effect": "Sample standard deviations were 6.5 and 9.2 days. Welch’s test allows different variances and gave p = 0.9229, leaving the conclusion unchanged.",
+      "question": "Should the analysis use Welch’s t-test?",
+      "where": "analysis.py:17"
+    },
+    {
+      "decision": "The script simulates 60 and 55 stays and reports no confidence interval for the mean difference.",
+      "effect": "The original test gives a 95% confidence interval of −3.07 to +2.78 days for standard care minus new treatment. The result leaves room for meaningful differences in either direction.",
+      "question": "Should the output include a 95% confidence interval for the mean difference?",
+      "where": "analysis.py:12,27"
+    }
+  ],
+  "not_checked": [
+    "The simulated data contain no information on deaths, transfers or stays still in progress.",
+    "Treatment assignment and differences in patient severity could not be assessed.",
+    "I did not verify the readers’ repeated simulations of false positives and power or assess whether the sample sizes suffice for a clinically meaningful difference."
+  ]
+}

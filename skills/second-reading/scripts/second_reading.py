@@ -6,6 +6,7 @@ Usage: python3 second_reading.py CODE_DIR REVIEW.json [--out DIR] [--docker IMAG
 A finding is "demonstrated" only if its check fails on a copy of the original code
 and passes on a second copy with the reviewer's minimal fix, and if the expected
 result has a declared source outside the code. No AI model runs this step.
+A finding on which two models disagree ("disputed") is always listed as a doubt.
 """
 import argparse
 import html
@@ -67,6 +68,8 @@ def run_check(code: Path, finding: dict, fixed: bool, opts) -> dict:
 
 
 def judge(code: Path, finding: dict, opts) -> dict:
+    if finding.get("disputed"):
+        return {**finding, "status": "doubt", "reason": f"two AI models disagree: {finding['disputed']}"}
     if not finding.get("check") or not finding.get("fix"):
         return {**finding, "status": "doubt", "reason": "no runnable check was supplied"}
     if finding.get("basis_type") not in BASIS_TYPES:
@@ -117,6 +120,8 @@ def page(review: dict, results: list) -> str:
     if len(doubts) > MAX_DOUBTS:
         out.append(f"<p>{len(doubts) - MAX_DOUBTS} more are in result.json.</p>")
     out.append("<h2>What was not checked</h2><ul>" + "".join(f"<li>{e(x)}" for x in review.get("not_checked", [])) + "</ul>")
+    if review.get("models"):
+        out.append(f"<p class=m>AI models used: {e(', '.join(review['models']))}.</p>")
     out.append(f"<p class=m>{dismissed} other claims were dismissed because their own check passed on your code.</p></html>")
     return "\n".join(out)
 

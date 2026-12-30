@@ -1,0 +1,25 @@
+{
+  "intent": "Study: A/B test of a new mobile-app onboarding feature on user engagement.",
+  "findings": [],
+  "refuted": [],
+  "decisions": [
+    {
+      "decision": "The Bonferroni correction divides the 5% threshold equally across all 13 metrics.",
+      "effect": "Clicks (p = 0.0373) and feature uses (p = 0.0324) fall below 0.05. Neither meets the corrected threshold of 0.00385.",
+      "question": "Was one metric designated as primary before the test began?",
+      "where": "analysis.py:24"
+    },
+    {
+      "decision": "An independent-samples t-test compares group means for each metric.",
+      "effect": "In these skewed data, a few large values can move the mean substantially while leaving the median almost unchanged.",
+      "question": "Is the mean the measure of interest for all 13 metrics?",
+      "where": "analysis.py:31"
+    }
+  ],
+  "not_checked": [
+    "The simulated data cannot reveal duplicate records, users in both groups or missing values in real logs.",
+    "Whether real counts and percentages follow the simulated distribution, including how often zeros and extreme values occur.",
+    "How strongly engagement metrics are related in real users.",
+    "Whether 200 users per group can detect a difference large enough to matter."
+  ]
+}

@@ -1,0 +1,74 @@
+{
+  "intent": "Study: Predicting employee attrition from HR survey and performance features.",
+  "findings": [
+    {
+      "title": "The test outcomes helped choose the tree depth",
+      "plain": "The script picks the best of nine depths using the same 100 employees it calls held out, which can make accuracy look too high. Choosing depth using only the training data changed the depth from 3 to 2 and the score from 67% to 65% on the same test set.",
+      "where": "analysis.py:26-44",
+      "basis": "By definition, held-out test outcomes must be excluded from model selection. Reversing only those binary outcomes must therefore leave the selected depth unchanged. The check reports whether the depth changed.",
+      "basis_type": "rule",
+      "affects_current_result": true,
+      "check": "import contextlib, io, json, runpy\nfrom unittest.mock import patch\nimport sklearn.model_selection as ms\n\nsplit = ms.train_test_split\ndef flipped(*args, **kwargs):\n    train, test, y_train, y_test = split(*args, **kwargs)\n    return train, test, y_train, 1 - y_test\n\ndef selected():\n    with contextlib.redirect_stdout(io.StringIO()):\n        return runpy.run_path(\"analysis.py\")[\"best_depth\"]\n\noriginal = selected()\nwith patch.object(ms, \"train_test_split\", flipped):\n    changed = selected()\nprint(json.dumps({\"expected\": False, \"observed\": original != changed, \"ok\": original == changed}))\n",
+      "check_suffix": ".py",
+      "fix": [
+        {
+          "file": "analysis.py",
+          "old": "max_depth selected by test-set accuracy",
+          "new": "max_depth selected by five-fold cross-validation on training data"
+        },
+        {
+          "file": "analysis.py",
+          "old": "from sklearn.model_selection import train_test_split",
+          "new": "from sklearn.model_selection import cross_val_score, train_test_split"
+        },
+        {
+          "file": "analysis.py",
+          "old": "# Scan over max_depth values; pick depth with best test-set accuracy",
+          "new": "# Scan over max_depth values; pick depth by cross-validation on the training data"
+        },
+        {
+          "file": "analysis.py",
+          "old": "    clf.fit(X_train, y_train)\n    acc = accuracy_score(y_test, clf.predict(X_test))",
+          "new": "    acc = cross_val_score(clf, X_train, y_train, cv=5).mean()"
+        }
+      ],
+      "status": "demonstrated",
+      "before": {
+        "ok": false,
+        "expected": "False",
+        "observed": "True"
+      },
+      "after": {
+        "ok": true,
+        "expected": "False",
+        "observed": "False"
+      }
+    }
+  ],
+  "decisions": [
+    {
+      "decision": "Use one random 80/20 split.",
+      "effect": "Each of the 100 test employees accounts for one percentage point of accuracy. A different split could change the score.",
+      "question": "Is one random split sufficient for this study?",
+      "where": "analysis.py:21-23"
+    },
+    {
+      "decision": "Report accuracy alone without a baseline.",
+      "effect": "Always predicting the more common training outcome, leaving, would score 49% on this test set. The output omits that comparison.",
+      "question": "Should the report include the training majority baseline?",
+      "where": "analysis.py:39-44"
+    },
+    {
+      "decision": "Keep the shallower tree when scores tie.",
+      "effect": "This favors a simpler model in a tie. Depth 3 was the sole winner in the original run.",
+      "question": "Should ties favor the shallower tree?",
+      "where": "analysis.py:26-34"
+    }
+  ],
+  "not_checked": [
+    "Performance on real HR records. The script simulates all employees.",
+    "Stability of the chosen depth across different train/test splits.",
+    "Whether another type of model would predict attrition better."
+  ],
+  "refuted": []
+}

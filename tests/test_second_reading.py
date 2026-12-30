@@ -47,6 +47,10 @@ class Gate(unittest.TestCase):
         self.assertEqual(self.run_one(affects_current_result=False), "latent")
         self.assertIn("Would go wrong with other data", self.page)
 
+    def test_disagreement_between_models_is_a_doubt(self):
+        self.assertEqual(self.run_one(disputed="the second model rejects the rule"), "doubt")
+        self.assertIn("two AI models disagree", self.page)
+
     def test_fix_cannot_leave_the_copy(self):
         self.assertEqual(self.run_one(fix=[{**FIX[0], "file": "../../x"}]), "doubt")
 

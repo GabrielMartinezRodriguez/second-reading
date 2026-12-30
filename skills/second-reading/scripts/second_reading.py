@@ -94,7 +94,7 @@ def page(review: dict, results: list) -> str:
     e = lambda value: html.escape(str(value))
     shown = [r for r in results if r["status"] == "demonstrated"]
     latent = [r for r in results if r["status"] == "latent"]
-    doubts = [r for r in results if r["status"] == "doubt"]
+    doubts = sorted((r for r in results if r["status"] == "doubt"), key=lambda r: not r.get("disputed"))
     dismissed = sum(r["status"] == "dismissed" for r in results)
     out = ["<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content='width=device-width'>",
            "<title>Second Reading</title><style>body{font:17px/1.55 Georgia,serif;max-width:44rem;margin:3rem auto;"

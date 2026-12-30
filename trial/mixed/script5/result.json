@@ -26,5 +26,9 @@
     "The simulated data contain no information on deaths, transfers or stays still in progress.",
     "Treatment assignment and differences in patient severity could not be assessed.",
     "I did not verify the readers’ repeated simulations of false positives and power or assess whether the sample sizes suffice for a clinically meaningful difference."
+  ],
+  "models": [
+    "Claude Opus (readers)",
+    "gpt-6.3-astra (verifier)"
   ]
 }

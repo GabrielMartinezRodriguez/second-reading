@@ -49,5 +49,9 @@
     "Handling of zero titres or results below a detection limit. The simulation produces positive titres and specifies no detection limit.",
     "Whether the groups were comparable before injection. No baseline titres were supplied."
   ],
-  "refuted": []
+  "refuted": [],
+  "models": [
+    "Claude Opus (readers)",
+    "gpt-6.3-astra (verifier)"
+  ]
 }

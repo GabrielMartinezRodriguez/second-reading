@@ -59,5 +59,9 @@
     "Stability of the chosen depth across different train/test splits.",
     "Whether another type of model would predict attrition better."
   ],
-  "refuted": []
+  "refuted": [],
+  "models": [
+    "Claude Opus (readers)",
+    "gpt-6.3-astra (verifier)"
+  ]
 }

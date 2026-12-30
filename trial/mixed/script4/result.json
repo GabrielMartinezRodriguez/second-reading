@@ -21,5 +21,9 @@
     "Whether real counts and percentages follow the simulated distribution, including how often zeros and extreme values occur.",
     "How strongly engagement metrics are related in real users.",
     "Whether 200 users per group can detect a difference large enough to matter."
+  ],
+  "models": [
+    "Claude Opus (readers)",
+    "gpt-6.3-astra (verifier)"
   ]
 }

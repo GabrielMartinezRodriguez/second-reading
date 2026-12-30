@@ -50,5 +50,9 @@
     "Whether classes share teachers or schools, which could make their scores dependent.",
     "Statistical power with ten classes per group."
   ],
-  "refuted": []
+  "refuted": [],
+  "models": [
+    "Claude Opus (readers)",
+    "gpt-6.3-astra (verifier)"
+  ]
 }

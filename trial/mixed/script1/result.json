@@ -87,5 +87,9 @@
       "title": "All 200 enrollees must contribute to the estimate",
       "reason": "The study sentence specifies no analysis population or rule for missing outcomes. The report explicitly limits its estimate to completers. Counting 200 comes from the script's enrollment count, and assigning zero change to each dropout changes the method without evidence for those values. The difference in sample sizes alone does not demonstrate bias."
     }
+  ],
+  "models": [
+    "Claude Opus (readers)",
+    "gpt-6.3-astra (verifier)"
   ]
 }

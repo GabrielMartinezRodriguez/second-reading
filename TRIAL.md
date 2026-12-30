@@ -28,7 +28,7 @@ The notes of the three Claude readers went to a verifier from another vendor (gp
 | 5 | Planted flaw listed as a decision | Planted flaw listed as a decision |
 | 3, 4, 6 | Nothing that changes the result | Nothing that changes the result, same notes about other data |
 
-So mixed mode was not better here. It lost one planted flaw and settled one real doubt. Because of this result we added a rule: a finding with a runnable check that the second model rejects is kept as a doubt, with the reason. This run used the earlier version, without that rule. The files are in `trial/mixed`.
+So mixed mode was not better here. It lost one planted flaw and settled one real doubt. Because of this result we added a rule: a finding with a runnable check that the second model rejects is kept as a doubt, with the reason. This run used the earlier version, without that rule. The pages were built again afterwards to add the names of the models, with the same results. The files are in `trial/mixed`.
 
 ## What this does not show
 Six scripts are too few for an accuracy rate. The scripts are synthetic, public, and state their method in the header. The rules on the source of the expected result and on problems for other data were added after the readers finished and before the answers were opened. Without the rule that lists apart the problems for other data, scripts 3 and 6 would each have shown a demonstrated problem. There was no comparison with a single AI. The verifier rejected nothing. In script 1 the number changed after the fix and the conclusion did not.
